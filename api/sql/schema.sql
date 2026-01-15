@@ -20,6 +20,19 @@ CREATE TABLE users (
   FOREIGN KEY (role_id) REFERENCES roles(id)
 );
 
+-- Update SQL schema for admin and student login
+-- Run this schema after selecting your database
+-- USE your_database_name;
+INSERT INTO roles (id, name, created_at, updated_at) 
+VALUES 
+(1, 'admin', NOW(), NOW()), 
+(2, 'instructor', NOW(), NOW()), 
+(3, 'student', NOW(), NOW());
+
+SELECT * FROM roles;
+SELECT id, email, password, role_id FROM users;
+
+
 CREATE TABLE refresh_tokens (
   id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   token VARCHAR(1024) NOT NULL,
