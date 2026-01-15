@@ -28,8 +28,13 @@ const initDb = async () => {
   const RefreshToken = require('../models/refreshToken')(sequelize);
 
   // Associations
-  Role.hasMany(User, { foreignKey: 'role_id' });
-  User.belongsTo(Role, { foreignKey: 'role_id' });
+  const models = sequelize.models;
+
+  models.Role.hasMany(models.User, { foreignKey: 'role_id' });
+models.User.belongsTo(models.Role, { foreignKey: 'role_id' });
+
+// This is the extra line we need to add to be safe:
+models.User.associate && models.User.associate(models);
 
   Exam.belongsToMany(User, { through: 'exam_candidates', as: 'candidates' });
   User.belongsToMany(Exam, { through: 'exam_candidates', as: 'exams' });

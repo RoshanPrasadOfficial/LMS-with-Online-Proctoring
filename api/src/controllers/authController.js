@@ -23,27 +23,50 @@ const register = async (req, res, next) => {
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const User = require('../models/user')(sequelize);
+    
+    const User = sequelize.models.User;
+    const Role = sequelize.models.Role;
+
+    // 1. Find user first without 'include' to avoid the association error
     const user = await User.findOne({ where: { email } });
+
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
+    
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
-    if (user.blocked) return res.status(403).json({ error: 'User blocked' });
 
-    const payload = { id: user.id, email: user.email, role: (await user.getRole()).name };
+    // 2. Fetch role manually if the association is being stubborn
+    const roleRecord = await Role.findByPk(user.role_id);
+    const roleName = roleRecord ? roleRecord.name : 'student';
+
+    const payload = { 
+      id: user.id, 
+      email: user.email,
+      name: user.name, 
+      role: roleName 
+    };
+
     const accessToken = TokenService.generateAccessToken(payload);
     const refreshToken = TokenService.generateRefreshToken({ id: user.id });
 
-    // store refresh token in DB
-    const RefreshToken = require('../models/refreshToken')(sequelize);
-    await RefreshToken.create({ token: refreshToken, user_id: user.id });
+    const RefreshToken = sequelize.models.RefreshToken;
+    // Calculate 7 days from now
+    const expiryDate = new Date();
+    expiryDate.setDate(expiryDate.getDate() + 7);
 
+    await RefreshToken.create({ 
+      token: refreshToken, 
+      user_id: user.id,
+      expires_at: expiryDate // Add this line to satisfy the database constraint
+      
+    });
+    // --- FIX END HERE ---
     res.json({ accessToken, refreshToken });
   } catch (err) {
-    next(err);
+    console.error("LOGIN ERROR:", err);
+    res.status(500).json({ error: err.message });
   }
 };
-
 const logout = async (req, res, next) => {
   try {
     const { refreshToken } = req.body;

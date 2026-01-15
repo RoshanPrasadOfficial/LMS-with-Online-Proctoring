@@ -1,9 +1,40 @@
+"use client";
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Calendar, Clock, Trophy, CheckCircle, AlertCircle, Play, Eye } from "lucide-react"
 import Link from "next/link"
+import { useEffect, useState } from "react";
+import { jwtDecode } from "jwt-decode";
+import { useRouter } from "next/navigation";
+
+interface UserPayload {
+  id: number;
+  email: string;
+  name: string; // This is the 'name' we added to the backend payload
+  role: string;
+}
 
 export default function StudentDashboard() {
+  const [user, setUser] = useState<UserPayload | null>(null);
+  const router = useRouter();
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    
+    if (!token) {
+      // If no token exists, send them back to login
+      router.push("/auth/login");
+      return;
+    }
+
+    try {
+      const decoded = jwtDecode<UserPayload>(token);
+      setUser(decoded);
+    } catch (error) {
+      console.error("Failed to decode token:", error);
+      localStorage.removeItem("accessToken");
+      router.push("/auth/login");
+    }
+  }, [router]);
   const upcomingExams = [
     {
       id: 1,
@@ -44,7 +75,7 @@ export default function StudentDashboard() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
         <div className="relative z-10">
           <h1 className="text-4xl font-bold mb-2">
-            Welcome back, <span className="text-gradient">John</span>
+            Welcome back, <span className="text-gradient">{user?.name || "Student"}</span>
           </h1>
           <p className="text-muted-foreground text-lg">You have 3 upcoming exams this week</p>
         </div>

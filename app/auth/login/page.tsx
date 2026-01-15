@@ -19,15 +19,37 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [role, setRole] = useState<"admin" | "student">("student")
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault()
-    // Mock login - redirect to respective dashboard
-    if (role === "admin") {
-      router.push("/admin/dashboard")
+  const handleLogin = async (e: React.FormEvent) => {
+  e.preventDefault()
+
+  try {
+    const response = await fetch("http://localhost:5000/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    })
+
+    const data = await response.json()
+
+    if (response.ok) {
+      // Your backend returns { accessToken, refreshToken }
+      localStorage.setItem("accessToken", data.accessToken)
+      localStorage.setItem("refreshToken", data.refreshToken)
+
+      // Redirect based on the UI role selection
+      if (role === "admin") {
+        router.push("/admin/dashboard")
+      } else {
+        router.push("/student/dashboard")
+      }
     } else {
-      router.push("/student/dashboard")
+      alert(data.error || "Login failed")
     }
+  } catch (err) {
+    console.error("Login Error:", err)
+    alert("Backend connection failed.")
   }
+}
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">

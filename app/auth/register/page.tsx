@@ -23,15 +23,40 @@ export default function RegisterPage() {
   })
   const [role, setRole] = useState<"admin" | "student">("student")
 
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault()
-    // Mock registration - redirect to respective dashboard
-    if (role === "admin") {
-      router.push("/admin/dashboard")
-    } else {
-      router.push("/student/dashboard")
-    }
+  const handleRegister = async (e: React.FormEvent) => {
+  e.preventDefault()
+  
+  // Basic validation
+  if (formData.password !== formData.confirmPassword) {
+    alert("Passwords do not match!")
+    return
   }
+
+  try {
+    const response = await fetch("http://localhost:5000/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        role: role === "admin" ? 1 : 3, // 1 for Admin, 3 for Student based on your roles table
+      }),
+    })
+
+    const data = await response.json()
+
+    if (response.ok) {
+      alert("Registration successful! Redirecting to login...")
+      router.push("/auth/login")
+    } else {
+      alert(data.error || "Registration failed")
+    }
+  } catch (err) {
+    console.error("Register Error:", err)
+    alert("Could not connect to the backend server.")
+  }
+}
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden">
