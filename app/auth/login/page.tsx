@@ -1,7 +1,5 @@
 "use client"
 
-import type React from "react"
-
 import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -18,65 +16,101 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [role, setRole] = useState<"admin" | "student">("student")
+  const [error, setError] = useState("")
 
-  const handleLogin = async (e: React.FormEvent) => {
-  e.preventDefault()
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setError("")
 
-  try {
-    const response = await fetch("http://localhost:5000/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    })
+    try {
+      // Try backend login first
+      const response = await fetch("http://localhost:5000/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
 
-    const data = await response.json()
+      const data = await response.json()
 
-    if (response.ok) {
-      // Your backend returns { accessToken, refreshToken }
-      localStorage.setItem("accessToken", data.accessToken)
-      localStorage.setItem("refreshToken", data.refreshToken)
+      if (response.ok) {
+        // Save backend tokens
+        localStorage.setItem("accessToken", data.accessToken)
+        localStorage.setItem("refreshToken", data.refreshToken)
 
-      // Redirect based on the UI role selection
-      if (role === "admin") {
-        router.push("/admin/dashboard")
+        // Redirect based on role
+        if (role === "admin") router.push("/admin/dashboard")
+        else router.push("/student/dashboard")
+        return
       } else {
-        router.push("/student/dashboard")
+        setError(data.error || "Login failed")
       }
-    } else {
-      alert(data.error || "Login failed")
+    } catch (err) {
+      console.error("Backend connection failed:", err)
     }
-  } catch (err) {
-    console.error("Login Error:", err)
-    alert("Backend connection failed.")
+
+    // Fallback: Check localStorage users
+    const storedUsers = localStorage.getItem("users")
+    const users = storedUsers ? JSON.parse(storedUsers) : []
+
+    const user = users.find(
+      (u: any) => u.email === email && u.password === password && u.role === role
+    )
+
+    if (user) {
+      localStorage.setItem(
+        "currentUser",
+        JSON.stringify({
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          studentId: user.studentId,
+        })
+      )
+
+      if (role === "admin") router.push("/admin/dashboard")
+      else router.push("/student/dashboard")
+    } else {
+      setError("Invalid credentials. Please check your email, password, and role.")
+    }
   }
-}
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
-      <div className="absolute top-20 left-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent/20 rounded-full blur-3xl animate-pulse delay-1000" />
+      <div className="absolute top-20 left-10 w-48 h-48 sm:w-72 sm:h-72 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+      <div className="absolute bottom-20 right-10 w-64 h-64 sm:w-96 sm:h-96 bg-accent/20 rounded-full blur-3xl animate-pulse delay-1000" />
 
       {/* Login Card */}
       <div className="w-full max-w-md relative z-10">
-        <Link href="/" className="flex items-center justify-center gap-2 mb-8">
+        <Link href="/" className="flex items-center justify-center gap-2 mb-6 sm:mb-8">
           <Image src="/logo.png" alt="Codevocado" width={48} height={48} className="rounded-lg" />
-          <span className="font-bold text-2xl">Codevocado</span>
+          <span className="font-bold text-xl sm:text-2xl">Codevocado</span>
         </Link>
 
-        <Card className="glass-card p-8">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold mb-2">Welcome Back</h1>
-            <p className="text-muted-foreground">Sign in to access your account</p>
+        <Card className="glass-card p-6 sm:p-8">
+          <div className="text-center mb-6 sm:mb-8">
+            <h1 className="text-2xl sm:text-3xl font-bold mb-2">
+              {role === "admin" ? "Admin Login" : "Welcome Back"}
+            </h1>
+            <p className="text-sm sm:text-base text-muted-foreground">
+              {role === "admin" ? "Access administrative dashboard" : "Sign in to access your account"}
+            </p>
           </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 p-3 rounded-lg bg-destructive/20 border border-destructive/50 text-destructive text-sm">
+              {error}
+            </div>
+          )}
 
           {/* Role Selection */}
           <div className="flex gap-2 mb-6">
             <button
               type="button"
               onClick={() => setRole("student")}
-              className={`flex-1 py-3 px-4 rounded-lg font-medium transition-all ${
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
                 role === "student"
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -87,7 +121,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setRole("admin")}
-              className={`flex-1 py-3 px-4 rounded-lg font-medium transition-all ${
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
                 role === "admin"
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -99,7 +133,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-sm sm:text-base">Email</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -108,14 +142,14 @@ export default function LoginPage() {
                   placeholder="student@university.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 text-sm sm:text-base"
                   required
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" className="text-sm sm:text-base">Password</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -124,7 +158,7 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 pr-10"
+                  className="pl-10 pr-10 text-sm sm:text-base"
                   required
                 />
                 <button
@@ -137,7 +171,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center justify-between text-xs sm:text-sm">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" className="rounded" />
                 <span>Remember me</span>
@@ -147,12 +181,12 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <Button type="submit" className="w-full neon-glow" size="lg">
-              Sign In
+            <Button type="submit" className="w-full neon-glow text-base sm:text-lg" size="lg">
+              {role === "admin" ? "Login as Admin" : "Sign In"}
             </Button>
           </form>
 
-          <div className="mt-6 text-center text-sm">
+          <div className="mt-6 text-center text-xs sm:text-sm">
             <span className="text-muted-foreground">Don't have an account? </span>
             <Link href="/auth/register" className="text-primary hover:underline font-medium">
               Sign up
@@ -160,7 +194,7 @@ export default function LoginPage() {
           </div>
         </Card>
 
-        <p className="text-center text-sm text-muted-foreground mt-6">
+        <p className="text-center text-xs sm:text-sm text-muted-foreground mt-4 sm:mt-6 px-4">
           By signing in, you agree to our Terms of Service and Privacy Policy
         </p>
       </div>

@@ -1,65 +1,39 @@
-"use client";
+"use client"
+
+import React, { useEffect, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Calendar, Clock, Trophy, CheckCircle, AlertCircle, Play, Eye } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useState } from "react";
-import { jwtDecode } from "jwt-decode";
-import { useRouter } from "next/navigation";
+import { useRouter } from "next/navigation"
 
 interface UserPayload {
-  id: number;
-  email: string;
-  name: string; // This is the 'name' we added to the backend payload
-  role: string;
+  name: string
+  studentId?: string
 }
 
 export default function StudentDashboard() {
-  const [user, setUser] = useState<UserPayload | null>(null);
-  const router = useRouter();
-  useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    
-    if (!token) {
-      // If no token exists, send them back to login
-      router.push("/auth/login");
-      return;
-    }
+  const router = useRouter()
+  const [user, setUser] = useState<UserPayload>({ name: "Student", studentId: "N/A" })
 
-    try {
-      const decoded = jwtDecode<UserPayload>(token);
-      setUser(decoded);
-    } catch (error) {
-      console.error("Failed to decode token:", error);
-      localStorage.removeItem("accessToken");
-      router.push("/auth/login");
+  // Get logged-in user from localStorage
+  useEffect(() => {
+    const currentUser = localStorage.getItem("currentUser")
+    if (currentUser) {
+      const data = JSON.parse(currentUser)
+      setUser({
+        name: data.name,
+        studentId: data.studentId || "N/A",
+      })
+    } else {
+      router.push("/auth/login")
     }
-  }, [router]);
+  }, [router])
+
   const upcomingExams = [
-    {
-      id: 1,
-      title: "Machine Learning Midterm",
-      date: "2025-01-20",
-      time: "10:00 AM",
-      duration: "90 min",
-      status: "upcoming",
-    },
-    {
-      id: 2,
-      title: "Database Systems Quiz",
-      date: "2025-01-25",
-      time: "2:00 PM",
-      duration: "60 min",
-      status: "upcoming",
-    },
-    {
-      id: 3,
-      title: "Web Development Final",
-      date: "2025-01-22",
-      time: "9:00 AM",
-      duration: "150 min",
-      status: "upcoming",
-    },
+    { id: 1, title: "Machine Learning Midterm", date: "2025-01-20", time: "10:00 AM", duration: "90 min" },
+    { id: 2, title: "Database Systems Quiz", date: "2025-01-25", time: "2:00 PM", duration: "60 min" },
+    { id: 3, title: "Web Development Final", date: "2025-01-22", time: "9:00 AM", duration: "150 min" },
   ]
 
   const completedExams = [
@@ -75,9 +49,11 @@ export default function StudentDashboard() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
         <div className="relative z-10">
           <h1 className="text-4xl font-bold mb-2">
-            Welcome back, <span className="text-gradient">{user?.name || "Student"}</span>
+            Welcome back, <span className="text-gradient">{user.name}</span>
           </h1>
-          <p className="text-muted-foreground text-lg">You have 3 upcoming exams this week</p>
+          <p className="text-muted-foreground text-lg">
+            ID: {user.studentId} • You have {upcomingExams.length} upcoming exams this week
+          </p>
         </div>
       </div>
 
@@ -177,7 +153,9 @@ export default function StudentDashboard() {
 
                   <div
                     className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      exam.status === "passed" ? "bg-green-400/20 text-green-400" : "bg-red-400/20 text-red-400"
+                      exam.status === "passed"
+                        ? "bg-green-400/20 text-green-400"
+                        : "bg-red-400/20 text-red-400"
                     }`}
                   >
                     {exam.status === "passed" ? "Passed" : "Failed"}

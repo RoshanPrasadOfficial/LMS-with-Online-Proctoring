@@ -1,3 +1,6 @@
+"use client"
+
+import { useEffect, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,8 +15,24 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 export default function AdminDashboard() {
+  const router = useRouter()
+  const [userName, setUserName] = useState("Admin")
+
+  useEffect(() => {
+    // Get logged-in user from localStorage
+    const currentUser = localStorage.getItem("currentUser")
+    if (currentUser) {
+      const user = JSON.parse(currentUser)
+      setUserName(user.name)
+    } else {
+      // Redirect to login if no user is logged in
+      router.push("/auth/login")
+    }
+  }, [router])
+
   // Mock data
   const stats = [
     {
@@ -71,14 +90,14 @@ export default function AdminDashboard() {
   return (
     <div className="p-8 space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold mb-2">
-            Dashboard <span className="text-gradient">Overview</span>
+          <h1 className="text-3xl sm:text-4xl font-bold mb-2">
+            Welcome, <span className="text-gradient">{userName}</span>
           </h1>
           <p className="text-muted-foreground">Monitor and manage your examination system</p>
         </div>
-        <Button className="neon-glow">
+        <Button className="neon-glow w-full sm:w-auto">
           <Eye className="w-4 h-4 mr-2" />
           Live Monitor
         </Button>
@@ -93,9 +112,8 @@ export default function AdminDashboard() {
                 <stat.icon className={`w-6 h-6 ${stat.color}`} />
               </div>
               <div
-                className={`flex items-center gap-1 text-xs font-medium ${
-                  stat.trend === "up" ? "text-green-400" : stat.trend === "down" ? "text-red-400" : "text-yellow-400"
-                }`}
+                className={`flex items-center gap-1 text-xs font-medium ${stat.trend === "up" ? "text-green-400" : stat.trend === "down" ? "text-red-400" : "text-yellow-400"
+                  }`}
               >
                 {stat.trend === "up" ? (
                   <ArrowUpRight className="w-3 h-3" />
@@ -141,13 +159,12 @@ export default function AdminDashboard() {
                     </div>
                   )}
                   <div
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      exam.status === "active"
-                        ? "bg-green-400/20 text-green-400"
-                        : exam.status === "completed"
-                          ? "bg-blue-400/20 text-blue-400"
-                          : "bg-yellow-400/20 text-yellow-400"
-                    }`}
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${exam.status === "active"
+                      ? "bg-green-400/20 text-green-400"
+                      : exam.status === "completed"
+                        ? "bg-blue-400/20 text-blue-400"
+                        : "bg-yellow-400/20 text-yellow-400"
+                      }`}
                   >
                     {exam.status === "active" ? (
                       <span className="flex items-center gap-1">

@@ -1,42 +1,39 @@
-"use client";
-import { useEffect, useState } from "react";
-import { jwtDecode } from "jwt-decode";
-import { useRouter } from "next/navigation";
+"use client"
 
-import type React from "react"
+import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { LogOut, User } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 interface UserPayload {
-  id: number;
-  email: string;
-  name: string; // This is the 'name' we added to the backend payload
-  role: string;
+  id: number
+  name: string
+  email: string
+  role: string
+  studentId?: string
 }
 
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserPayload | null>(null);
-  const router = useRouter();
-  useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    
-    if (!token) {
-      // If no token exists, send them back to login
-      router.push("/auth/login");
-      return;
-    }
+  const router = useRouter()
+  const [user, setUser] = useState<UserPayload | null>(null)
 
-    try {
-      const decoded = jwtDecode<UserPayload>(token);
-      setUser(decoded);
-    } catch (error) {
-      console.error("Failed to decode token:", error);
-      localStorage.removeItem("accessToken");
-      router.push("/auth/login");
+  useEffect(() => {
+    const currentUser = localStorage.getItem("currentUser")
+    if (currentUser) {
+      setUser(JSON.parse(currentUser))
+    } else {
+      router.push("/auth/login")
     }
-  }, [router]);
+  }, [router])
+
+  const handleLogout = () => {
+    localStorage.removeItem("currentUser")
+    localStorage.removeItem("accessToken") // optional if you store JWT
+    router.push("/auth/login")
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Header */}
@@ -56,21 +53,22 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                 <User className="w-4 h-4 text-muted-foreground" />
                 <div className="text-sm">
                   <div className="font-medium">{user?.name || "Loading..."}</div>
-                  <div className="text-xs text-muted-foreground">ID: {user?.id ? `ST${user.id.toString().padStart(6, '0')}` : "ST000000"}</div>
+                  <div className="text-xs text-muted-foreground">
+                    ID: {user?.studentId || (user?.id ? `ST${user.id.toString().padStart(6, "0")}` : "ST000000")}
+                  </div>
                 </div>
               </div>
-              <Link href="/auth/login">
-                <Button variant="ghost" size="sm">
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Logout
-                </Button>
-              </Link>
+
+              <Button variant="ghost" size="sm" onClick={handleLogout}>
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main content */}
       <main className="flex-1">{children}</main>
     </div>
   )
