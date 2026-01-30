@@ -1,24 +1,41 @@
 "use client"
 
-import { useState } from "react"
+import { use, useState, useEffect } from "react";
 import { useRouter } from "next/navigation"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Camera, Mic, Monitor, Shield, AlertTriangle, CheckCircle, ArrowLeft } from "lucide-react"
 import Link from "next/link"
 
-export default function ExamInstructionsPage({ params }: { params: { id: string } }) {
+export default function InstructionsPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const [cameraPermission, setCameraPermission] = useState(false)
   const [micPermission, setMicPermission] = useState(false)
   const [agreedToTerms, setAgreedToTerms] = useState(false)
-
+  const resolvedParams = use(params);
+  const examId = resolvedParams.id;
+  const [examData, setExamData] = useState<any>(null);
+const [questions, setQuestions] = useState([]);
   const handleStartExam = () => {
     if (cameraPermission && micPermission && agreedToTerms) {
-      router.push(`/student/exam/${params.id}/live`)
+      router.push(`/student/exam/${examId}/live`);
     }
   }
-
+  useEffect(() => {
+    const fetchData = async () => {
+      const token = localStorage.getItem("accessToken");
+      try {
+        const examRes = await fetch(`http://localhost:5000/api/exams/${examId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const exam = await examRes.json();
+        setExamData(exam);
+      } catch (error) {
+        console.error("Error loading exam:", error);
+      }
+    };
+    if (examId) fetchData();
+  }, [examId]);
   const requestCameraPermission = async () => {
     try {
       await navigator.mediaDevices.getUserMedia({ video: true })
@@ -52,7 +69,8 @@ export default function ExamInstructionsPage({ params }: { params: { id: string 
           <h1 className="text-4xl font-bold mb-2">
             Exam <span className="text-gradient">Instructions</span>
           </h1>
-          <p className="text-muted-foreground">Machine Learning Midterm</p>
+          {/* DYNAMIC TITLE */}
+          <p className="text-muted-foreground">{examData?.exam_name || "Loading..."}</p>
         </div>
       </div>
 
@@ -134,9 +152,10 @@ export default function ExamInstructionsPage({ params }: { params: { id: string 
               <div className="w-2 h-2 rounded-full bg-primary" />
             </div>
             <div>
-              <div className="font-medium mb-1">Duration: 90 minutes</div>
-              <div className="text-sm text-muted-foreground">The exam will auto-submit when time expires</div>
-            </div>
+               {/* DYNAMIC DURATION */}
+               <div className="font-medium mb-1">Duration: {examData?.duration ? Math.floor(examData.duration / 60) : "--"} minutes</div>
+               <div className="text-sm text-muted-foreground">The exam will auto-submit when time expires</div>
+             </div>
           </div>
 
           <div className="flex items-start gap-3">

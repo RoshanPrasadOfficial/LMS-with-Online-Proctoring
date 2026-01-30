@@ -8,8 +8,11 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ArrowLeft, Save, Eye, Calendar, Users, FileText, Settings2 } from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation" // Add this
 
 export default function CreateExamPage() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
   const [examData, setExamData] = useState({
     title: "",
     description: "",
@@ -19,7 +22,51 @@ export default function CreateExamPage() {
     passingScore: "",
     type: "mcq",
   })
+  const handleSave = async () => {
+    if (!examData.title || !examData.duration) {
+      alert("Please fill in the Exam Title and Duration");
+      return;
+    }
+    
+    setLoading(true)
+    try {
+        // 1. Get the token from storage
+    const token = localStorage.getItem('accessToken');
 
+      const response = await fetch('http://localhost:5000/api/exams', { // Adjust URL to your backend port
+        method: 'POST',
+        headers: { 
+        'Content-Type': 'application/json',
+        // 2. Add the Bearer Token here
+        'Authorization': `Bearer ${token}` 
+      },
+
+       body: JSON.stringify({
+        // Match the field names expected by your examController
+        exam_name: examData.title,
+        instructions: examData.description,
+        duration: parseInt(examData.duration),
+        start_time: examData.date,
+        status: 'draft',
+        
+      })
+      });
+
+      if (response.ok) {
+        alert("Exam Created Successfully!");
+        // Redirect to list page
+        router.push('/admin/exams');
+
+        router.refresh(); // Forces the list page to fetch fresh data
+      } else if (response.status === 403) {
+     alert("Forbidden: Your token does not have Admin permissions.");
+  }
+    } catch (error) {
+      console.error("Save error:", error);
+    } finally {
+      setLoading(false)
+    }
+  }
   return (
     <div className="p-8 space-y-6">
       {/* Header */}
@@ -39,10 +86,14 @@ export default function CreateExamPage() {
           <Eye className="w-4 h-4 mr-2" />
           Preview
         </Button>
-        <Button className="neon-glow">
-          <Save className="w-4 h-4 mr-2" />
-          Save Exam
-        </Button>
+        <Button 
+        className="neon-glow" 
+        onClick={handleSave} 
+        disabled={loading}
+      >
+        <Save className="w-4 h-4 mr-2" />
+        {loading ? "Saving..." : "Save Exam"}
+      </Button>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">

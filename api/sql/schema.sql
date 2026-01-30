@@ -58,6 +58,14 @@ CREATE TABLE exams (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted_at TIMESTAMP NULL
 );
+-- Step 1: Add the missing column
+ALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'Student';
+
+-- Step 2: Now assign yourself as the Admin
+UPDATE users SET role = 'admin' WHERE email = 'testadmin@gmail.com';
+
+-- Step 3: Verify it actually worked
+SELECT email, role FROM users WHERE email = 'testadmin@gmail.com';
 
 CREATE TABLE questions (
   id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,

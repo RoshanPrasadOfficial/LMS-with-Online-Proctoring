@@ -1,16 +1,19 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, use } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Clock, AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, Flag, Shield, Camera } from "lucide-react"
 
-export default function LiveExamPage() {
+export default function LiveExamPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = use(params);
+  const examId = resolvedParams.id;
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [timeLeft, setTimeLeft] = useState(5400) // 90 minutes in seconds
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [flagged, setFlagged] = useState<Set<number>>(new Set())
+  const [questions, setQuestions] = useState<any[]>([]) // State for real questions
   const [aiStatus, setAiStatus] = useState({
     faceDetected: true,
     multipleFaces: false,
@@ -18,32 +21,7 @@ export default function LiveExamPage() {
     voiceDetected: false,
     tabSwitch: false,
   })
-
-  // Mock questions
-  const questions = [
-    {
-      id: 1,
-      type: "mcq",
-      text: "What is the time complexity of binary search?",
-      options: ["O(n)", "O(log n)", "O(n²)", "O(1)"],
-      marks: 2,
-    },
-    {
-      id: 2,
-      type: "subjective",
-      text: "Explain the concept of polymorphism in object-oriented programming with examples.",
-      marks: 5,
-    },
-    {
-      id: 3,
-      type: "mcq",
-      text: "Which data structure uses LIFO principle?",
-      options: ["Queue", "Stack", "Array", "Tree"],
-      marks: 2,
-    },
-  ]
-
-  // Timer countdown
+  const [examInfo, setExamInfo] = useState<any>(null);  // Timer countdown
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0))
@@ -63,6 +41,40 @@ export default function LiveExamPage() {
     return () => clearInterval(interval)
   }, [])
 
+  // Fetch Questions from API
+  useEffect(() => {
+    const fetchExamData = async () => {
+      const token = localStorage.getItem("accessToken");
+      if (!examId || !token) return;
+
+      try {
+        // 1. Fetch Exam Info
+        const infoRes = await fetch(`http://localhost:5000/api/exams/${examId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const info = await infoRes.json();
+        setExamInfo(info);
+        
+        // Use info.duration from your JSON (which is 90)
+        if (info.duration) setTimeLeft(info.duration * 60);
+
+        // 2. Fetch Questions (Using your specific route: /api/questions/exam/:id)
+        const qRes = await fetch(`http://localhost:5000/api/questions/exam/${examId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (!qRes.ok) throw new Error("Questions fetch failed");
+        
+        const qData = await qRes.json();
+        setQuestions(qData); // This will hide the loading spinner
+      } catch (err) {
+        console.error("Failed to load exam data", err);
+        setQuestions([]); // Prevents infinite loading on error
+      }
+    };
+
+    fetchExamData();
+  }, [examId]);
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600)
     const minutes = Math.floor((seconds % 3600) / 60)
@@ -87,13 +99,23 @@ export default function LiveExamPage() {
   const currentQ = questions[currentQuestion]
   const hasViolation = aiStatus.multipleFaces || aiStatus.lookingAway || aiStatus.voiceDetected || aiStatus.tabSwitch
 
+if (!currentQ) {
+  return (
+    <div className="h-screen flex items-center justify-center bg-background">
+      <div className="text-center space-y-4">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mx-auto"></div>
+        <p className="text-muted-foreground font-medium">Loading exam questions...</p>
+      </div>
+    </div>
+  )
+}
   return (
     <div className="h-screen flex flex-col bg-background">
       {/* Top Bar */}
       <div className="glass border-b border-border/50 px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold">Machine Learning Midterm</h1>
+            <h1 className="text-xl font-bold">{examInfo?.exam_name || "Exam"}</h1>
             <p className="text-sm text-muted-foreground">
               Question {currentQuestion + 1} of {questions.length}
             </p>
@@ -147,11 +169,11 @@ export default function LiveExamPage() {
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-4">
                   <span className="px-3 py-1 rounded-full bg-primary/20 text-primary text-sm font-medium">
-                    {currentQ.type.toUpperCase()}
+                    {currentQ.type?.toUpperCase()}
                   </span>
                   <span className="text-sm text-muted-foreground">{currentQ.marks} marks</span>
                 </div>
-                <h2 className="text-2xl font-bold mb-6 text-pretty">{currentQ.text}</h2>
+                <h2 className="text-2xl font-bold mb-6 text-pretty">{currentQ.statement}</h2>
               </div>
               <Button
                 variant="ghost"
@@ -166,7 +188,8 @@ export default function LiveExamPage() {
             {/* Answer Section */}
             {currentQ.type === "mcq" ? (
               <div className="space-y-3">
-                {currentQ.options?.map((option, i) => (
+                {/* Parse the stringified JSON into an array */}
+                {(typeof currentQ.choices === 'string' ? JSON.parse(currentQ.choices) : currentQ.choices)?.map((option: string, i: number) => (
                   <label
                     key={i}
                     className="flex items-center gap-3 p-4 rounded-lg bg-muted/30 hover:bg-muted/50 cursor-pointer transition-colors"

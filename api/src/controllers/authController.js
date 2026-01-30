@@ -57,10 +57,10 @@ const login = async (req, res, next) => {
     await RefreshToken.create({ 
       token: refreshToken, 
       user_id: user.id,
-      expires_at: expiryDate // Add this line to satisfy the database constraint
+      expires_at: expiryDate 
       
     });
-    // --- FIX END HERE ---
+   
     res.json({ accessToken, refreshToken });
   } catch (err) {
     console.error("LOGIN ERROR:", err);
