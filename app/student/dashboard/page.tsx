@@ -1,17 +1,22 @@
-"use client";
+"use client"
+
+import React, { useEffect, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Calendar, Clock, Trophy, CheckCircle, AlertCircle, Play, Eye } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useState } from "react";
-import { jwtDecode } from "jwt-decode";
-import { useRouter } from "next/navigation";
+import { useRouter } from "next/navigation"
 
 interface UserPayload {
+<<<<<<< HEAD
   id: number;
   email: string;
   name: string;
   role: string;
+=======
+  name: string
+  studentId?: string
+>>>>>>> db6cac880fb38976e3acb640dc4a1b5e9bc242a3
 }
 
 interface Exam {
@@ -23,6 +28,7 @@ interface Exam {
 }
 
 export default function StudentDashboard() {
+<<<<<<< HEAD
   const [user, setUser] = useState<UserPayload | null>(null);
   const [upcomingExams, setUpcomingExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +52,30 @@ export default function StudentDashboard() {
       router.push("/auth/login");
     }
   }, [router]);
+=======
+  const router = useRouter()
+  const [user, setUser] = useState<UserPayload>({ name: "Student", studentId: "N/A" })
+
+  // Get logged-in user from localStorage
+  useEffect(() => {
+    const currentUser = localStorage.getItem("currentUser")
+    if (currentUser) {
+      const data = JSON.parse(currentUser)
+      setUser({
+        name: data.name,
+        studentId: data.studentId || "N/A",
+      })
+    } else {
+      router.push("/auth/login")
+    }
+  }, [router])
+
+  const upcomingExams = [
+    { id: 1, title: "Machine Learning Midterm", date: "2025-01-20", time: "10:00 AM", duration: "90 min" },
+    { id: 2, title: "Database Systems Quiz", date: "2025-01-25", time: "2:00 PM", duration: "60 min" },
+    { id: 3, title: "Web Development Final", date: "2025-01-22", time: "9:00 AM", duration: "150 min" },
+  ]
+>>>>>>> db6cac880fb38976e3acb640dc4a1b5e9bc242a3
 
   const fetchPublishedExams = async (token: string) => {
     try {
@@ -83,10 +113,11 @@ export default function StudentDashboard() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
         <div className="relative z-10">
           <h1 className="text-4xl font-bold mb-2">
-            Welcome back, <span className="text-gradient">{user?.name || "Student"}</span>
+            Welcome back, <span className="text-gradient">{user.name}</span>
           </h1>
           <p className="text-muted-foreground text-lg">
             {loading ? "Loading exams..." : `You have ${upcomingExams.length} exams available`}
+            ID: {user.studentId} • You have {upcomingExams.length} upcoming exams this week
           </p>
         </div>
       </div>
@@ -181,7 +212,18 @@ export default function StudentDashboard() {
                     <div className="text-2xl font-bold">{exam.score}/{exam.maxScore}</div>
                     <div className="text-xs text-muted-foreground">{Math.round((exam.score / exam.maxScore) * 100)}%</div>
                   </div>
+<<<<<<< HEAD
                   <div className={`px-3 py-1 rounded-full text-xs font-medium ${exam.status === "passed" ? "bg-green-400/20 text-green-400" : "bg-red-400/20 text-red-400"}`}>
+=======
+
+                  <div
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      exam.status === "passed"
+                        ? "bg-green-400/20 text-green-400"
+                        : "bg-red-400/20 text-red-400"
+                    }`}
+                  >
+>>>>>>> db6cac880fb38976e3acb640dc4a1b5e9bc242a3
                     {exam.status === "passed" ? "Passed" : "Failed"}
                   </div>
                   <Button size="sm" variant="outline" className="bg-transparent"><Eye className="w-4 h-4" /></Button>
