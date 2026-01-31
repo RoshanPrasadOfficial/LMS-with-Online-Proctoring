@@ -1,3 +1,5 @@
+console.log("AUTH CONTROLLER LOADED FROM:", __filename);
+
 const bcrypt = require('bcrypt');
 const { sequelize } = require('../db');
 const TokenService = require('../services/tokenService');
@@ -23,50 +25,54 @@ const register = async (req, res, next) => {
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    
+
     const User = sequelize.models.User;
     const Role = sequelize.models.Role;
 
-    // 1. Find user first without 'include' to avoid the association error
+    // Find user
     const user = await User.findOne({ where: { email } });
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
 
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
-    
+    // Check password
     const ok = await bcrypt.compare(password, user.password);
-    if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
+    if (!ok) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
 
-    // 2. Fetch role manually if the association is being stubborn
+    // Fetch role
     const roleRecord = await Role.findByPk(user.role_id);
     const roleName = roleRecord ? roleRecord.name : 'student';
 
-    const payload = { 
-      id: user.id, 
+    const payload = {
+      id: user.id,
       email: user.email,
-      name: user.name, 
-      role: roleName 
+      name: user.name,
+      role: roleName,
     };
 
     const accessToken = TokenService.generateAccessToken(payload);
     const refreshToken = TokenService.generateRefreshToken({ id: user.id });
 
+    // Store refresh token
     const RefreshToken = sequelize.models.RefreshToken;
-    // Calculate 7 days from now
     const expiryDate = new Date();
     expiryDate.setDate(expiryDate.getDate() + 7);
 
-    await RefreshToken.create({ 
-      token: refreshToken, 
+    await RefreshToken.create({
+      token: refreshToken,
       user_id: user.id,
-      expires_at: expiryDate 
-      
+      expires_at: expiryDate,
     });
-   
+
     res.json({ accessToken, refreshToken });
   } catch (err) {
-    console.error("LOGIN ERROR:", err);
+    console.error('LOGIN ERROR:', err);
     res.status(500).json({ error: err.message });
   }
 };
+
 const logout = async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
@@ -92,9 +98,12 @@ const refreshToken = async (req, res, next) => {
     if (!tokenRec) return res.status(401).json({ error: 'Invalid refresh token' });
     const payload = TokenService.verifyRefreshToken(refreshToken);
     const User = require('../models/user')(sequelize);
-    const user = await User.findByPk(payload.id);
+    const user = await User.findByPk(payload.id, { raw: false });
     if (!user) return res.status(401).json({ error: 'User not found' });
-    const userRole = (await user.getRole()).name;
+    const Role = require('../models/role')(sequelize);
+const roleRow = await Role.findByPk(user.role_id);
+const userRole = roleRow ? roleRow.name : null;
+
     const newAccess = TokenService.generateAccessToken({ id: user.id, email: user.email, role: userRole });
     res.json({ accessToken: newAccess });
   } catch (err) {

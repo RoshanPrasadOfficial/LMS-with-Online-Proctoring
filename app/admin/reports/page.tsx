@@ -1,6 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useRouter } from "next/navigation"
+
+import { useState, useEffect } from "react"
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
+
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,90 +22,92 @@ import {
 } from "lucide-react"
 
 export default function ReportsPage() {
+  const router = useRouter()  
+  const [trendData, setTrendData] = useState<any[]>([])
+  const [highlights, setHighlights] = useState<any>(null)
+
   const [dateRange, setDateRange] = useState("last-30-days")
+  const [overviewStats, setOverviewStats] = useState<any>(null)
+  const [examReports, setExamReports] = useState<any[]>([])
+  const [violationTypes, setViolationTypes] = useState<any[]>([])
+  const [loading, setLoading] = useState(false)
+  const [customStart, setCustomStart] = useState("")
+  const [customEnd, setCustomEnd] = useState("")
+  const [searchText, setSearchText] = useState("")
+  const [showFilters, setShowFilters] = useState(false)
 
-  const overviewStats = [
-    {
-      label: "Total Exams Conducted",
-      value: "156",
-      change: "+12%",
-      icon: FileText,
-      color: "text-blue-400",
-      bgColor: "bg-blue-400/10",
-    },
-    {
-      label: "Total Candidates",
-      value: "2,847",
-      change: "+8%",
-      icon: Users,
-      color: "text-cyan-400",
-      bgColor: "bg-cyan-400/10",
-    },
-    {
-      label: "Avg Pass Rate",
-      value: "78.4%",
-      change: "+3.2%",
-      icon: TrendingUp,
-      color: "text-green-400",
-      bgColor: "bg-green-400/10",
-    },
-    {
-      label: "Violations",
-      value: "247",
-      change: "-5%",
-      icon: AlertTriangle,
-      color: "text-red-400",
-      bgColor: "bg-red-400/10",
-    },
-  ]
 
-  const examReports = [
-    {
-      id: 1,
-      name: "Data Structures Final",
-      date: "2025-01-15",
-      candidates: 156,
-      avgScore: 82.5,
-      passRate: 85,
-      violations: 12,
-    },
-    {
-      id: 2,
-      name: "Machine Learning Midterm",
-      date: "2025-01-20",
-      candidates: 89,
-      avgScore: 76.3,
-      passRate: 78,
-      violations: 8,
-    },
-    {
-      id: 3,
-      name: "Database Systems Quiz",
-      date: "2025-01-10",
-      candidates: 203,
-      avgScore: 88.1,
-      passRate: 92,
-      violations: 5,
-    },
-    {
-      id: 4,
-      name: "Web Development Final",
-      date: "2025-01-22",
-      candidates: 178,
-      avgScore: 74.8,
-      passRate: 72,
-      violations: 23,
-    },
-  ]
 
-  const violationTypes = [
-    { type: "Multiple Faces", count: 89, percentage: 36 },
-    { type: "Tab Switching", count: 76, percentage: 31 },
-    { type: "Voice Detected", count: 45, percentage: 18 },
-    { type: "Looking Away", count: 37, percentage: 15 },
-  ]
+  function getDateRange(range: string) {
+  if (range === "custom" && customStart && customEnd) {
+    return { start: customStart, end: customEnd }
+  }
 
+  const end = new Date()
+  const start = new Date()
+
+  if (range === "last-7-days") start.setDate(end.getDate() - 7)
+  if (range === "last-30-days") start.setDate(end.getDate() - 30)
+  if (range === "last-90-days") start.setDate(end.getDate() - 90)
+
+  return {
+    start: start.toISOString().split("T")[0],
+    end: end.toISOString().split("T")[0],
+  }
+}
+
+async function loadReports() {
+  try {
+    setLoading(true)
+    const { start, end } = getDateRange(dateRange)
+
+    const BASE = "http://localhost:5000"
+
+const [summaryRes, examRes, violationRes, trendRes, highlightRes] = await Promise.all([
+  fetch(`${BASE}/api/reports/summary?start=${start}&end=${end}`),
+  fetch(`${BASE}/api/reports/exams?start=${start}&end=${end}`),
+  fetch(`${BASE}/api/reports/violations/breakdown?start=${start}&end=${end}`),
+  fetch(`${BASE}/api/reports/trends?start=${start}&end=${end}`),
+  fetch(`${BASE}/api/reports/highlights?start=${start}&end=${end}`),
+])
+
+
+
+    const summary = await summaryRes.json()
+    const exams = await examRes.json()
+    const violations = await violationRes.json()
+    const trends = await trendRes.json() 
+    const highlightsData = await highlightRes.json()
+
+    setOverviewStats(summary)
+    setHighlights(highlightsData)
+
+    setExamReports(Array.isArray(exams) ? exams : [])
+
+    setViolationTypes(Array.isArray(violations) ? violations : [])
+    setTrendData(Array.isArray(trends) ? trends : []) 
+
+  } catch (err) {
+    console.error("Failed to load reports:", err)
+  } finally {
+    setLoading(false)
+  }
+}
+
+useEffect(() => {
+  loadReports()
+}, [dateRange])
+
+  const filteredExams = examReports.filter((exam) => {
+  const name = exam.name || exam.exam_name || ""
+  return name.toLowerCase().includes(searchText.toLowerCase())
+})
+
+
+
+ 
   return (
+    
     <div className="p-8 space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -112,11 +118,24 @@ export default function ReportsPage() {
           <p className="text-muted-foreground">Comprehensive examination insights and statistics</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="bg-transparent">
-            <Filter className="w-4 h-4 mr-2" />
-            Filter
-          </Button>
-          <Button className="neon-glow">
+          <Button
+  variant="outline"
+  className="bg-transparent"
+  onClick={() => setShowFilters((prev) => !prev)}
+>
+  <Filter className="w-4 h-4 mr-2" />
+  Filter
+</Button>
+
+          <Button
+  className="neon-glow"
+  onClick={() => {
+    const { start, end } = getDateRange(dateRange)
+    window.open(`http://localhost:5000/api/reports/export?start=${start}&end=${end}`)
+
+  }}
+>
+
             <Download className="w-4 h-4 mr-2" />
             Export Report
           </Button>
@@ -124,7 +143,9 @@ export default function ReportsPage() {
       </div>
 
       {/* Date Range Selector */}
-      <Card className="glass-card p-4">
+      {showFilters && (
+  <Card className="glass-card p-4">
+
         <div className="flex items-center gap-4">
           <Calendar className="w-5 h-5 text-muted-foreground" />
           <select
@@ -138,12 +159,79 @@ export default function ReportsPage() {
             <option value="custom">Custom Range</option>
           </select>
         </div>
-      </Card>
+      </Card>)}
+
+      {showFilters && dateRange === "custom" && (
+
+  <div className="flex gap-3 mt-4">
+    <Input
+      type="date"
+      value={customStart}
+      onChange={(e) => setCustomStart(e.target.value)}
+    />
+    <Input
+      type="date"
+      value={customEnd}
+      onChange={(e) => setCustomEnd(e.target.value)}
+    />
+    <Button onClick={loadReports}>Apply</Button>
+  </div>
+)}
+
 
       {/* Overview Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-        {overviewStats.map((stat, i) => (
-          <Card key={i} className="glass-card p-6 hover:scale-105 transition-transform duration-300">
+       { loading && <p className="text-muted-foreground">Loading reports...</p>}
+        {overviewStats && [
+  {
+    label: "Total Exams Conducted",
+    value: overviewStats.totalExams,
+    change: overviewStats.examsChange,
+    icon: FileText,
+    color: "text-blue-400",
+    bgColor: "bg-blue-400/10",
+  },
+  {
+    label: "Total Candidates",
+    value: overviewStats.totalCandidates,
+    change: overviewStats.candidatesChange,
+    icon: Users,
+    color: "text-cyan-400",
+    bgColor: "bg-cyan-400/10",
+  },
+  {
+    label: "Avg Pass Rate",
+    value: overviewStats.avgPassRate + "%",
+    change: overviewStats.passRateChange,
+    icon: TrendingUp,
+    color: "text-green-400",
+    bgColor: "bg-green-400/10",
+  },
+  {
+    label: "Violations",
+    value: overviewStats.violations,
+    change: overviewStats.violationsChange,
+    icon: AlertTriangle,
+    color: "text-red-400",
+    bgColor: "bg-red-400/10",
+  },
+].map((stat, i) => (
+
+          <Card
+  key={i}
+  className="glass-card p-6 hover:scale-105 transition-transform duration-300 cursor-pointer"
+  onClick={() => {
+  if (stat.label === "Total Exams Conducted") {
+    router.push("/admin/reports/exams")
+  }
+
+  if (stat.label === "Total Candidates") {
+    router.push("/admin/reports/candidates")
+  }
+}}
+
+>
+
             <div className={`w-12 h-12 rounded-xl ${stat.bgColor} flex items-center justify-center mb-4`}>
               <stat.icon className={`w-6 h-6 ${stat.color}`} />
             </div>
@@ -167,12 +255,34 @@ export default function ReportsPage() {
               <BarChart3 className="w-4 h-4" />
             </Button>
           </div>
-          <div className="aspect-video rounded-lg bg-muted/30 flex items-center justify-center">
-            <div className="text-center">
-              <Activity className="w-16 h-16 text-muted-foreground mx-auto mb-3" />
-              <p className="text-sm text-muted-foreground">Score trends over time</p>
-            </div>
-          </div>
+          <div className="space-y-3">
+  {trendData.length === 0 && (
+    <p className="text-muted-foreground text-sm">No trend data for this range</p>
+  )}
+
+ <div className="h-64">
+  {trendData.length === 0 ? (
+    <p className="text-muted-foreground text-sm">No trend data for this range</p>
+  ) : (
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart data={trendData}>
+        <XAxis dataKey="date" />
+        <YAxis />
+        <Tooltip />
+        <Line
+          type="monotone"
+          dataKey="avgScore"
+          stroke="#7c8cff"
+          strokeWidth={2}
+          dot={{ r: 3 }}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  )}
+</div>
+
+</div>
+
         </Card>
 
         {/* Violation Breakdown */}
@@ -187,7 +297,8 @@ export default function ReportsPage() {
             </Button>
           </div>
           <div className="space-y-4">
-            {violationTypes.map((violation, i) => (
+            {Array.isArray(violationTypes) && violationTypes.map((violation, i) => (
+
               <div key={i} className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium">{violation.type}</span>
@@ -214,7 +325,13 @@ export default function ReportsPage() {
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold">Exam Reports</h2>
           <div className="relative w-64">
-            <Input placeholder="Search exams..." className="pl-10" />
+            <Input
+  placeholder="Search exams..."
+  className="pl-10"
+  value={searchText}
+  onChange={(e) => setSearchText(e.target.value)}
+/>
+
             <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           </div>
         </div>
@@ -233,12 +350,22 @@ export default function ReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {examReports.map((exam) => (
+              {Array.isArray(filteredExams) && filteredExams.map((exam) => (
+
                 <tr key={exam.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
                   <td className="py-4 px-4">
                     <div className="font-medium">{exam.name}</div>
                   </td>
-                  <td className="py-4 px-4 text-muted-foreground">{exam.date}</td>
+                  <td className="py-4 px-4 text-muted-foreground">
+  {new Date(exam.date).toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })}
+</td>
+
                   <td className="py-4 px-4 text-center">{exam.candidates}</td>
                   <td className="py-4 px-4 text-center font-medium">{exam.avgScore}%</td>
                   <td className="py-4 px-4 text-center">
@@ -258,7 +385,13 @@ export default function ReportsPage() {
                     <span className={exam.violations > 10 ? "text-red-400 font-medium" : ""}>{exam.violations}</span>
                   </td>
                   <td className="py-4 px-4 text-right">
-                    <Button size="sm" variant="ghost">
+                    <Button
+  size="sm"
+  variant="ghost"
+  onClick={() => window.open(`http://localhost:5000/api/reports/export/exam/${exam.id}`)
+}
+>
+
                       <Download className="w-4 h-4 mr-1" />
                       Export
                     </Button>
@@ -271,25 +404,39 @@ export default function ReportsPage() {
       </Card>
 
       {/* Quick Stats Grid */}
+      
       <div className="grid md:grid-cols-3 gap-6">
-        <Card className="glass-card p-6">
-          <h3 className="text-sm text-muted-foreground mb-2">Most Common Violation</h3>
-          <div className="text-2xl font-bold mb-1">Multiple Faces</div>
-          <div className="text-sm text-red-400">36% of all violations</div>
-        </Card>
+  <Card className="glass-card p-6">
+    <h3 className="text-sm text-muted-foreground mb-2">Most Common Violation</h3>
+    <div className="text-2xl font-bold mb-1">
+      {highlights?.mostCommonViolation?.type || "-"}
+    </div>
+    <div className="text-sm text-red-400">
+      {highlights?.mostCommonViolation?.percentage ?? 0}% of all violations
+    </div>
+  </Card>
 
-        <Card className="glass-card p-6">
-          <h3 className="text-sm text-muted-foreground mb-2">Highest Pass Rate</h3>
-          <div className="text-2xl font-bold mb-1">Database Systems</div>
-          <div className="text-sm text-green-400">92% pass rate</div>
-        </Card>
+  <Card className="glass-card p-6">
+    <h3 className="text-sm text-muted-foreground mb-2">Highest Pass Rate</h3>
+    <div className="text-2xl font-bold mb-1">
+      {highlights?.highestPassRateExam?.name || "-"}
+    </div>
+    <div className="text-sm text-green-400">
+      {highlights?.highestPassRateExam?.passRate ?? 0}% pass rate
+    </div>
+  </Card>
 
-        <Card className="glass-card p-6">
-          <h3 className="text-sm text-muted-foreground mb-2">Peak Exam Time</h3>
-          <div className="text-2xl font-bold mb-1">10:00 AM</div>
-          <div className="text-sm text-blue-400">Most scheduled exams</div>
-        </Card>
-      </div>
+  <Card className="glass-card p-6">
+    <h3 className="text-sm text-muted-foreground mb-2">Peak Exam Time</h3>
+    <div className="text-2xl font-bold mb-1">
+      {highlights?.peakExamTime?.time || "-"}
+    </div>
+    <div className="text-sm text-blue-400">
+      {highlights?.peakExamTime?.label || ""}
+    </div>
+  </Card>
+</div>
+
     </div>
   )
 }

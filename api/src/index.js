@@ -18,6 +18,8 @@ const violationRoutes = require('./routes/violations');
 const resultRoutes = require('./routes/results');
 const candidateRoutes = require('./routes/candidate');
 const notificationRoutes = require('./routes/notifications');
+const reportRoutes = require('./routes/reports');
+
 
 const app = express();
 const server = http.createServer(app);
@@ -49,10 +51,12 @@ app.use('/api/violations', violationRoutes);
 app.use('/api/results', resultRoutes);
 app.use('/api/candidate', candidateRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/reports', reportRoutes);
+
 
 app.use(errorHandler);
 
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 5000;
 
 initDb()
   .then(() => {

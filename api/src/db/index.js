@@ -2,7 +2,8 @@ const { Sequelize } = require('sequelize');
 const config = require('../config');
 const logger = require('../utils/logger');
 
-const sequelize = new Sequelize(config.db.database, config.db.username, config.db.password, {
+const sequelize = new Sequelize(
+  config.db.database, config.db.username, config.db.password, {
   host: config.db.host,
   port: config.db.port,
   dialect: 'mysql',
@@ -13,6 +14,9 @@ const sequelize = new Sequelize(config.db.database, config.db.username, config.d
     paranoid: true
   }
 });
+console.log("GLOBAL SEQUELIZE OPTIONS:", sequelize.options);
+console.log("GLOBAL DEFINE OPTIONS:", sequelize.options.define);
+
 
 const initDb = async () => {
   // Import models
@@ -62,7 +66,9 @@ models.User.associate && models.User.associate(models);
 
   // Sync in dev only; in prod use migrations
   if (process.env.NODE_ENV !== 'production') {
-    await sequelize.sync({ alter: true });
+    await sequelize.authenticate();
+console.log("DB connected. Using existing schema, no auto-sync.");
+
     logger.info('Database synced (alter)');
   }
 
