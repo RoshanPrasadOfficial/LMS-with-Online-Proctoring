@@ -5,6 +5,12 @@ const evaluateExamAttempt = async (attemptId) => {
   const Answer = require('../models/answer')(sequelize);
   const Question = require('../models/question')(sequelize);
   const Result = require('../models/result')(sequelize);
+  const Exam = require('../models/exam')(sequelize);
+  const ExamAttempt = require('../models/examAttempt')(sequelize);
+
+  const attempt = await ExamAttempt.findByPk(attemptId);
+  if (!attempt) return null;
+
   const attemptAnswers = await Answer.findAll({ where: { exam_attempt_id: attemptId } });
   let total = 0;
   for (const a of attemptAnswers) {
@@ -17,9 +23,26 @@ const evaluateExamAttempt = async (attemptId) => {
       total += a.marks_obtained;
     }
   }
-  // write result
-  const examAttempt = await require('../models/examAttempt')(sequelize).findByPk(attemptId);
-  const resRec = await Result.create({ exam_id: examAttempt.exam_id, user_id: examAttempt.user_id, total_marks: total, percentage: 0 });
+
+  const exam = await Exam.findByPk(attempt.exam_id);
+  const maxMarks = (exam && exam.total_marks) ? exam.total_marks : 100;
+  const percentage = (total / maxMarks) * 100;
+
+  // UPSERT result
+  let resRec = await Result.findOne({ where: { exam_id: attempt.exam_id, user_id: attempt.user_id } });
+  if (resRec) {
+    resRec.total_marks = total;
+    resRec.percentage = percentage;
+    await resRec.save();
+  } else {
+    resRec = await Result.create({
+      exam_id: attempt.exam_id,
+      user_id: attempt.user_id,
+      total_marks: total,
+      percentage: percentage
+    });
+  }
+
   return resRec;
 };
 
@@ -50,9 +73,9 @@ const getStudentResults = async (req, res, next) => {
 const getRank = async (req, res, next) => {
   try {
     const Result = require('../models/result')(sequelize);
-    const recs = await Result.findAll({ where: { exam_id: req.params.exam_id }, order: [['total_marks','DESC']] });
+    const recs = await Result.findAll({ where: { exam_id: req.params.exam_id }, order: [['total_marks', 'DESC']] });
     // compute ranks
-    const ranks = recs.map((r,i) => ({ user_id: r.user_id, total_marks: r.total_marks, rank: i+1 }));
+    const ranks = recs.map((r, i) => ({ user_id: r.user_id, total_marks: r.total_marks, rank: i + 1 }));
     res.json(ranks);
   } catch (err) { next(err); }
 };

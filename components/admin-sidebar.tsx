@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import Image from "next/image"
-import { LayoutDashboard, FileText, Users, Eye, BarChart3, Settings, LogOut, BookOpen, Shield } from "lucide-react"
+import { LayoutDashboard, FileText, Users, Eye, BarChart3, Settings, LogOut, BookOpen, Shield, Clock } from "lucide-react"
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
@@ -13,6 +13,7 @@ const menuItems = [
   { icon: Users, label: "Candidates", href: "/admin/candidates" },
   { icon: Eye, label: "Live Monitoring", href: "/admin/monitoring" },
   { icon: Shield, label: "AI Proctoring", href: "/admin/proctoring" },
+  { icon: Clock, label: "Login History", href: "/admin/login-history" },
   { icon: BarChart3, label: "Reports", href: "/admin/reports" },
   { icon: Settings, label: "Settings", href: "/admin/settings" },
 ]

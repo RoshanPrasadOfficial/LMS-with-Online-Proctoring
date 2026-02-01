@@ -60,7 +60,7 @@ export default function RegisterPage() {
       router.push("/auth/login")
     } catch (err) {
       console.error(err)
-      setError("Server error. Please try again.")
+      setError("Could not connect to the backend server.")
     }
   }
 
@@ -93,10 +93,10 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => setRole("student")}
-              className={`flex-1 py-2 rounded ${
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
                 role === "student"
                   ? "bg-primary text-primary-foreground"
-                  : "bg-muted"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
             >
               Student
@@ -104,10 +104,10 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => setRole("admin")}
-              className={`flex-1 py-2 rounded ${
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
                 role === "admin"
                   ? "bg-primary text-primary-foreground"
-                  : "bg-muted"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
             >
               Admin

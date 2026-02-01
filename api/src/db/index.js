@@ -30,15 +30,18 @@ const initDb = async () => {
   const ViolationLog = require('../models/violationLog')(sequelize);
   const Result = require('../models/result')(sequelize);
   const RefreshToken = require('../models/refreshToken')(sequelize);
+  const LoginData = require('../models/loginData')(sequelize);
+  const StudentLoginData = require('../models/studentLoginData')(sequelize);
+  const AdminLoginData = require('../models/adminLoginData')(sequelize);
 
   // Associations
   const models = sequelize.models;
 
   models.Role.hasMany(models.User, { foreignKey: 'role_id' });
-models.User.belongsTo(models.Role, { foreignKey: 'role_id' });
+  models.User.belongsTo(models.Role, { foreignKey: 'role_id' });
 
-// This is the extra line we need to add to be safe:
-models.User.associate && models.User.associate(models);
+  // This is the extra line we need to add to be safe:
+  models.User.associate && models.User.associate(models);
 
   Exam.belongsToMany(User, { through: 'exam_candidates', as: 'candidates' });
   User.belongsToMany(Exam, { through: 'exam_candidates', as: 'exams' });
@@ -70,6 +73,8 @@ models.User.associate && models.User.associate(models);
 console.log("DB connected. Using existing schema, no auto-sync.");
 
     logger.info('Database synced (alter)');
+    // await sequelize.sync({ alter: true });
+    // logger.info('Database synced (alter)');
   }
 
   return sequelize;
