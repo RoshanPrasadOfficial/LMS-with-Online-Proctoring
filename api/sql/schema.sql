@@ -1,3 +1,6 @@
+CREATE DATABASE IF NOT EXISTS codevocado;
+USE codevocado;
+
 -- SQL schema for Codevocado Secure Exam Backend
 
 CREATE TABLE roles (
@@ -23,14 +26,22 @@ CREATE TABLE users (
 -- Update SQL schema for admin and student login
 -- Run this schema after selecting your database
 -- USE your_database_name;
-INSERT INTO roles (id, name, created_at, updated_at) 
+INSERT INTO roles (id, name) 
 VALUES 
-(1, 'admin', NOW(), NOW()), 
-(2, 'instructor', NOW(), NOW()), 
-(3, 'student', NOW(), NOW());
+(1, 'Admin'), 
+(2, 'Examiner'), 
+(3, 'Student');
+
+CREATE TABLE exam_candidates (
+  exam_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (exam_id, user_id),
+  FOREIGN KEY (exam_id) REFERENCES exams(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
 
 SELECT * FROM roles;
-SELECT id, email, password, role_id FROM users;
+SELECT id, name, email, password, role_id FROM users;
 
 
 CREATE TABLE refresh_tokens (
@@ -173,5 +184,37 @@ CREATE INDEX idx_exams_status ON exams(status);
 CREATE INDEX idx_attempt_user ON exam_attempts(user_id);
 CREATE INDEX idx_proctor_exam ON proctoring_logs(exam_id);
 
--- Seed roles
-INSERT INTO roles (name) VALUES ('Admin'), ('Examiner'), ('Student');
+-- Roles are seeded at the beginning of the file.
+-- INSERT INTO roles (name) VALUES ('Admin'), ('Examiner'), ('Student');
+
+-- Table to save data from login page (name, email, password)
+-- Table to save generic login history (LoginData model)
+CREATE TABLE login_data (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  email VARCHAR(255) NOT NULL,
+  role VARCHAR(64) NOT NULL,
+  login_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  status VARCHAR(64) DEFAULT 'success',
+  ip_address VARCHAR(64),
+  user_agent VARCHAR(255)
+);
+
+-- Table to save student login data
+CREATE TABLE student_login_data (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(255),
+  email VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Table to save admin login data
+CREATE TABLE admin_login_data (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(255),
+  email VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+SELECT * FROM student_login_data;
+SELECT * FROM admin_login_data;

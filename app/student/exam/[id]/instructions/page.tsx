@@ -1,44 +1,57 @@
 "use client"
 
-import { use, useState, useEffect } from "react";
+import React, { useState, useEffect, use } from "react"
 import { useRouter } from "next/navigation"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Camera, Mic, Monitor, Shield, AlertTriangle, CheckCircle, ArrowLeft } from "lucide-react"
 import Link from "next/link"
 
-export default function InstructionsPage({ params }: { params: Promise<{ id: string }> }) {
+export default function ExamInstructionsPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = use(params) // Resolve params
+  const examId = resolvedParams.id
   const router = useRouter()
+  const BASE_URL = "http://localhost:5000/api"
+
+  const [exam, setExam] = useState<any>(null)
+  const [examData, setExamData] = useState<any>(null)
+  const [questions, setQuestions] = useState<any[]>([])
   const [cameraPermission, setCameraPermission] = useState(false)
   const [micPermission, setMicPermission] = useState(false)
   const [agreedToTerms, setAgreedToTerms] = useState(false)
-  const resolvedParams = use(params);
-  const examId = resolvedParams.id;
-  const [examData, setExamData] = useState<any>(null);
-const [questions, setQuestions] = useState([]);
+
+  const allPermissionsGranted = cameraPermission && micPermission && agreedToTerms
+
+  // Fetch exam info
+  useEffect(() => {
+    const fetchExam = async () => {
+      try {
+        const token = localStorage.getItem("accessToken")
+        const headers: Record<string, string> = {}
+        if (token) headers["Authorization"] = `Bearer ${token}`
+        const res = await fetch(`${BASE_URL}/exams/${examId}`, { headers })
+        if (res.ok) {
+          const data = await res.json()
+          setExam(data)
+          setExamData(data) // keep both exam and examData if needed
+        }
+      } catch (err) {
+        console.error("Failed to fetch exam", err)
+      }
+    }
+    if (examId) fetchExam()
+  }, [examId])
+
   const handleStartExam = () => {
-    if (cameraPermission && micPermission && agreedToTerms) {
-      router.push(`/student/exam/${examId}/live`);
+    if (allPermissionsGranted) {
+      router.push(`/student/exam/${examId}/live`)
     }
   }
-  useEffect(() => {
-    const fetchData = async () => {
-      const token = localStorage.getItem("accessToken");
-      try {
-        const examRes = await fetch(`http://localhost:5000/api/exams/${examId}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const exam = await examRes.json();
-        setExamData(exam);
-      } catch (error) {
-        console.error("Error loading exam:", error);
-      }
-    };
-    if (examId) fetchData();
-  }, [examId]);
+
   const requestCameraPermission = async () => {
     try {
-      await navigator.mediaDevices.getUserMedia({ video: true })
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+      stream.getTracks().forEach(track => track.stop())
       setCameraPermission(true)
     } catch (err) {
       alert("Camera permission denied")
@@ -47,14 +60,13 @@ const [questions, setQuestions] = useState([]);
 
   const requestMicPermission = async () => {
     try {
-      await navigator.mediaDevices.getUserMedia({ audio: true })
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream.getTracks().forEach(track => track.stop())
       setMicPermission(true)
     } catch (err) {
       alert("Microphone permission denied")
     }
   }
-
-  const allPermissionsGranted = cameraPermission && micPermission && agreedToTerms
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -69,7 +81,6 @@ const [questions, setQuestions] = useState([]);
           <h1 className="text-4xl font-bold mb-2">
             Exam <span className="text-gradient">Instructions</span>
           </h1>
-          {/* DYNAMIC TITLE */}
           <p className="text-muted-foreground">{examData?.exam_name || "Loading..."}</p>
         </div>
       </div>
@@ -84,11 +95,7 @@ const [questions, setQuestions] = useState([]);
         <div className="space-y-4">
           <div className="flex items-center justify-between p-4 rounded-lg bg-muted/30">
             <div className="flex items-center gap-3">
-              <div
-                className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                  cameraPermission ? "bg-green-400/20" : "bg-muted/50"
-                }`}
-              >
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${cameraPermission ? "bg-green-400/20" : "bg-muted/50"}`}>
                 <Camera className={`w-5 h-5 ${cameraPermission ? "text-green-400" : "text-muted-foreground"}`} />
               </div>
               <div>
@@ -99,19 +106,13 @@ const [questions, setQuestions] = useState([]);
             {cameraPermission ? (
               <CheckCircle className="w-5 h-5 text-green-400" />
             ) : (
-              <Button onClick={requestCameraPermission} size="sm">
-                Enable
-              </Button>
+              <Button onClick={requestCameraPermission} size="sm">Enable</Button>
             )}
           </div>
 
           <div className="flex items-center justify-between p-4 rounded-lg bg-muted/30">
             <div className="flex items-center gap-3">
-              <div
-                className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                  micPermission ? "bg-green-400/20" : "bg-muted/50"
-                }`}
-              >
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${micPermission ? "bg-green-400/20" : "bg-muted/50"}`}>
                 <Mic className={`w-5 h-5 ${micPermission ? "text-green-400" : "text-muted-foreground"}`} />
               </div>
               <div>
@@ -122,9 +123,7 @@ const [questions, setQuestions] = useState([]);
             {micPermission ? (
               <CheckCircle className="w-5 h-5 text-green-400" />
             ) : (
-              <Button onClick={requestMicPermission} size="sm">
-                Enable
-              </Button>
+              <Button onClick={requestMicPermission} size="sm">Enable</Button>
             )}
           </div>
 
@@ -143,79 +142,12 @@ const [questions, setQuestions] = useState([]);
         </div>
       </Card>
 
-      {/* Instructions */}
-      <Card className="glass-card p-6">
-        <h2 className="text-xl font-bold mb-6">Exam Rules & Guidelines</h2>
-        <div className="space-y-4">
-          <div className="flex items-start gap-3">
-            <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <div className="w-2 h-2 rounded-full bg-primary" />
-            </div>
-            <div>
-               {/* DYNAMIC DURATION */}
-               <div className="font-medium mb-1">Duration: {examData?.duration ? Math.floor(examData.duration / 60) : "--"} minutes</div>
-               <div className="text-sm text-muted-foreground">The exam will auto-submit when time expires</div>
-             </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <div className="w-2 h-2 rounded-full bg-primary" />
-            </div>
-            <div>
-              <div className="font-medium mb-1">Questions: 40 (MCQ + Subjective)</div>
-              <div className="text-sm text-muted-foreground">Total marks: 100</div>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <div className="w-2 h-2 rounded-full bg-primary" />
-            </div>
-            <div>
-              <div className="font-medium mb-1">AI Proctoring Enabled</div>
-              <div className="text-sm text-muted-foreground">
-                Your face, voice, and screen activity will be monitored
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="w-6 h-6 rounded-full bg-red-400/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <AlertTriangle className="w-3 h-3 text-red-400" />
-            </div>
-            <div>
-              <div className="font-medium mb-1 text-red-400">No Tab Switching</div>
-              <div className="text-sm text-muted-foreground">Switching tabs will be flagged as a violation</div>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="w-6 h-6 rounded-full bg-red-400/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <AlertTriangle className="w-3 h-3 text-red-400" />
-            </div>
-            <div>
-              <div className="font-medium mb-1 text-red-400">Single Person Only</div>
-              <div className="text-sm text-muted-foreground">
-                Multiple faces detected will result in automatic flagging
-              </div>
-            </div>
-          </div>
-        </div>
-      </Card>
-
       {/* Agreement */}
       <Card className="glass-card p-6">
         <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={agreedToTerms}
-            onChange={(e) => setAgreedToTerms(e.target.checked)}
-            className="mt-1"
-          />
+          <input type="checkbox" checked={agreedToTerms} onChange={(e) => setAgreedToTerms(e.target.checked)} className="mt-1" />
           <div className="text-sm">
-            I have read and understood all the exam instructions. I agree to follow all rules and understand that any
-            violation will result in disciplinary action. I consent to AI proctoring during this examination.
+            I have read and understood all the exam instructions. I agree to follow all rules and understand that any violation will result in disciplinary action. I consent to AI proctoring during this examination.
           </div>
         </label>
       </Card>
@@ -223,9 +155,7 @@ const [questions, setQuestions] = useState([]);
       {/* Start Button */}
       <div className="flex justify-end gap-4">
         <Link href="/student/dashboard">
-          <Button variant="outline" size="lg" className="bg-transparent">
-            Cancel
-          </Button>
+          <Button variant="outline" size="lg" className="bg-transparent">Cancel</Button>
         </Link>
         <Button onClick={handleStartExam} disabled={!allPermissionsGranted} size="lg" className="neon-glow px-8">
           {allPermissionsGranted ? "Start Exam" : "Complete Requirements"}

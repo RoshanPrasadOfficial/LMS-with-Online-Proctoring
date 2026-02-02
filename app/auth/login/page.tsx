@@ -12,6 +12,7 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react"
 
 export default function LoginPage() {
   const router = useRouter()
+
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -23,16 +24,17 @@ export default function LoginPage() {
     setError("")
 
     try {
-      // Try backend login first
-      const response = await fetch("http://localhost:5000/api/auth/login", {
+      const res = await fetch("http://localhost:5000/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ email, password }),
       })
 
-      const data = await response.json()
+      const data = await res.json()
 
-      if (response.ok) {
+      if (res.ok) {
         // Save backend tokens
         localStorage.setItem("accessToken", data.accessToken)
         localStorage.setItem("refreshToken", data.refreshToken)
@@ -52,6 +54,22 @@ export default function LoginPage() {
         return
       } else {
         setError(data.error || "Login failed")
+        return
+      }
+
+      // Save tokens & user
+      localStorage.setItem("accessToken", data.accessToken)
+      localStorage.setItem("refreshToken", data.refreshToken)
+      if (data.user) {
+        localStorage.setItem("currentUser", JSON.stringify(data.user))
+      }
+
+      // Redirect based on backend role
+      const backendRole = (data.user?.role || "").toString().toLowerCase()
+      if (backendRole === "admin" || backendRole === "examiner") {
+        router.push("/admin/dashboard")
+      } else {
+        router.push("/student/dashboard")
       }
     } catch (err) {
       console.error("Backend connection failed:", err)
@@ -92,37 +110,35 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Background Effects */}
+    <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
+      {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
-      <div className="absolute top-20 left-10 w-48 h-48 sm:w-72 sm:h-72 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-64 h-64 sm:w-96 sm:h-96 bg-accent/20 rounded-full blur-3xl animate-pulse delay-1000" />
 
-      {/* Login Card */}
       <div className="w-full max-w-md relative z-10">
-        <Link href="/" className="flex items-center justify-center gap-2 mb-6 sm:mb-8">
-          <Image src="/logo.png" alt="Codevocado" width={48} height={48} className="rounded-lg" />
-          <span className="font-bold text-xl sm:text-2xl">Codevocado</span>
+        <Link href="/" className="flex items-center justify-center gap-2 mb-8">
+          <Image src="/logo.png" alt="Codevocado" width={48} height={48} />
+          <span className="font-bold text-2xl">Codevocado</span>
         </Link>
 
-        <Card className="glass-card p-6 sm:p-8">
-          <div className="text-center mb-6 sm:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold mb-2">
+        <Card className="glass-card p-8">
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-bold">
               {role === "admin" ? "Admin Login" : "Welcome Back"}
             </h1>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              {role === "admin" ? "Access administrative dashboard" : "Sign in to access your account"}
+            <p className="text-muted-foreground">
+              {role === "admin"
+                ? "Access administrative dashboard"
+                : "Sign in to your account"}
             </p>
           </div>
 
-          {/* Error Message */}
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-destructive/20 border border-destructive/50 text-destructive text-sm">
+            <div className="mb-4 p-3 rounded bg-destructive/20 text-destructive text-sm">
               {error}
             </div>
           )}
 
-          {/* Role Selection */}
+          {/* Role Toggle */}
           <div className="flex gap-2 mb-6">
             <button
               type="button"
@@ -149,71 +165,53 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm sm:text-base">Email</Label>
+            <div>
+              <Label>Email</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  id="email"
                   type="email"
-                  placeholder="student@university.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10 text-sm sm:text-base"
+                  className="pl-10"
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm sm:text-base">Password</Label>
+            <div>
+              <Label>Password</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 pr-10 text-sm sm:text-base"
+                  className="pl-10 pr-10"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs sm:text-sm">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" className="rounded" />
-                <span>Remember me</span>
-              </label>
-              <Link href="/auth/forgot-password" className="text-primary hover:underline">
-                Forgot password?
-              </Link>
-            </div>
-
-            <Button type="submit" className="w-full neon-glow text-base sm:text-lg" size="lg">
+            <Button type="submit" className="w-full">
               {role === "admin" ? "Login as Admin" : "Sign In"}
             </Button>
           </form>
 
-          <div className="mt-6 text-center text-xs sm:text-sm">
-            <span className="text-muted-foreground">Don't have an account? </span>
-            <Link href="/auth/register" className="text-primary hover:underline font-medium">
+          <p className="text-center text-sm mt-4">
+            Don’t have an account?{" "}
+            <Link href="/auth/register" className="text-primary">
               Sign up
             </Link>
-          </div>
+          </p>
         </Card>
-
-        <p className="text-center text-xs sm:text-sm text-muted-foreground mt-4 sm:mt-6 px-4">
-          By signing in, you agree to our Terms of Service and Privacy Policy
-        </p>
       </div>
     </div>
   )

@@ -6,7 +6,7 @@ const startExam = async (req, res, next) => {
     const ExamAttempt = require('../models/examAttempt')(sequelize);
     const Exam = require('../models/exam')(sequelize);
     const existing = await ExamAttempt.findOne({ where: { exam_id: req.body.exam_id, user_id: req.user.id } });
-    if (existing) return res.status(400).json({ error: 'Attempt already exists' });
+    if (existing) return res.json({ attempt_id: existing.id, status: existing.status });
     const exam = await Exam.findByPk(req.body.exam_id);
     if (!exam) return res.status(404).json({ error: 'Exam not found' });
     const attempt = await ExamAttempt.create({ exam_id: exam.id, user_id: req.user.id, started_at: new Date(), status: 'in_progress' });
@@ -46,7 +46,7 @@ const status = async (req, res, next) => {
   try {
     const attempt = await require('../models/examAttempt')(sequelize).findOne({ where: { exam_id: req.query.exam_id, user_id: req.user.id } });
     if (!attempt) return res.json({ status: 'not_started' });
-    res.json({ status: attempt.status, started_at: attempt.started_at, ended_at: attempt.ended_at });
+    res.json({ attempt_id: attempt.id, status: attempt.status, started_at: attempt.started_at, ended_at: attempt.ended_at });
   } catch (err) { next(err); }
 };
 

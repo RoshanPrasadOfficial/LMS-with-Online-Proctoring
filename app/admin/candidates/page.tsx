@@ -1,6 +1,7 @@
 "use client"
+import { useRouter } from "next/navigation"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,59 +9,29 @@ import { Search, Filter, Plus, Mail, MoreVertical, CheckCircle, XCircle, Clock, 
 
 export default function CandidatesPage() {
   const [searchQuery, setSearchQuery] = useState("")
+  const [candidates, setCandidates] = useState<any[]>([])
+  const router = useRouter()
 
-  const candidates = [
-    {
-      id: 1,
-      name: "John Smith",
-      email: "john.smith@university.edu",
-      studentId: "ST2025001",
-      examsCompleted: 12,
-      avgScore: 85,
-      violations: 3,
-      status: "active",
-    },
-    {
-      id: 2,
-      name: "Sarah Johnson",
-      email: "sarah.j@university.edu",
-      studentId: "ST2025002",
-      examsCompleted: 15,
-      avgScore: 92,
-      violations: 0,
-      status: "active",
-    },
-    {
-      id: 3,
-      name: "Mike Chen",
-      email: "mike.chen@university.edu",
-      studentId: "ST2025003",
-      examsCompleted: 8,
-      avgScore: 78,
-      violations: 1,
-      status: "active",
-    },
-    {
-      id: 4,
-      name: "Emma Davis",
-      email: "emma.davis@university.edu",
-      studentId: "ST2025004",
-      examsCompleted: 10,
-      avgScore: 88,
-      violations: 0,
-      status: "active",
-    },
-    {
-      id: 5,
-      name: "Alex Rodriguez",
-      email: "alex.r@university.edu",
-      studentId: "ST2025005",
-      examsCompleted: 6,
-      avgScore: 65,
-      violations: 8,
-      status: "blocked",
-    },
-  ]
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user") || "{}")
+    if (user.role?.toLowerCase() !== "admin") {
+      router.push("/auth/login")
+    }
+  }, [])
+
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken")
+    fetch("http://localhost:5000/api/candidates", {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(res => res.json())
+      .then(data => setCandidates(data))
+      .catch(() => setCandidates([]))
+  }, [])
+
+  
+
+
 
   return (
     <div className="p-8 space-y-6">

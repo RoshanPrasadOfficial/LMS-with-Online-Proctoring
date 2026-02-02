@@ -4,11 +4,10 @@ const questionController = require('../controllers/questionController');
 const auth = require('../middleware/auth');
 const roleGuard = require('../middleware/roleGuard');
 
-// 1. Global Question Bank Route (Used by the page we just made)
+// 1. Global Question Bank Route
 router.get('/', auth, questionController.listQuestions);
 
-// 2. Specific Exam Questions Route 
-// Move this ABOVE the generic /:id routes to avoid conflicts
+// 2. Specific Exam Questions Route
 router.get('/exam/:id', auth, questionController.getQuestionsByExam);
 
 // 3. CRUD Operations

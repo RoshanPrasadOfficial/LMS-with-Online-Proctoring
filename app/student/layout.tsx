@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
@@ -12,25 +12,40 @@ interface UserPayload {
   name: string
   email: string
   role: string
-  studentId?: string
 }
 
-export default function StudentLayout({ children }: { children: React.ReactNode }) {
+export default function StudentLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   const router = useRouter()
   const [user, setUser] = useState<UserPayload | null>(null)
 
+  // Auth guard
   useEffect(() => {
-    const currentUser = localStorage.getItem("currentUser")
-    if (currentUser) {
-      setUser(JSON.parse(currentUser))
-    } else {
+    const token = localStorage.getItem("accessToken")
+    const userData = localStorage.getItem("user")
+
+    if (!token || !userData) {
       router.push("/auth/login")
+      return
     }
+
+    const parsedUser: UserPayload = JSON.parse(userData)
+
+    if (parsedUser.role?.toLowerCase() !== "student") {
+      router.push("/auth/login")
+      return
+    }
+
+    setUser(parsedUser)
   }, [router])
 
   const handleLogout = () => {
-    localStorage.removeItem("currentUser")
-    localStorage.removeItem("accessToken") // optional if you store JWT
+    localStorage.removeItem("accessToken")
+    localStorage.removeItem("refreshToken")
+    localStorage.removeItem("user")
     router.push("/auth/login")
   }
 
@@ -41,10 +56,18 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <Link href="/student/dashboard" className="flex items-center gap-3">
-              <Image src="/logo.png" alt="Codevocado" width={36} height={36} className="rounded-lg" />
+              <Image
+                src="/logo.png"
+                alt="Codevocado"
+                width={36}
+                height={36}
+                className="rounded-lg"
+              />
               <div>
                 <div className="font-bold text-lg">Codevocado</div>
-                <div className="text-xs text-muted-foreground">Student Portal</div>
+                <div className="text-xs text-muted-foreground">
+                  Student Portal
+                </div>
               </div>
             </Link>
 
@@ -52,9 +75,11 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
               <div className="hidden sm:flex items-center gap-3 px-3 py-2 rounded-lg bg-muted/50">
                 <User className="w-4 h-4 text-muted-foreground" />
                 <div className="text-sm">
-                  <div className="font-medium">{user?.name || "Loading..."}</div>
+                  <div className="font-medium">
+                    {user?.name || "Student"}
+                  </div>
                   <div className="text-xs text-muted-foreground">
-                    ID: {user?.studentId || (user?.id ? `ST${user.id.toString().padStart(6, "0")}` : "ST000000")}
+                    ID: ST{user?.id?.toString().padStart(6, "0")}
                   </div>
                 </div>
               </div>

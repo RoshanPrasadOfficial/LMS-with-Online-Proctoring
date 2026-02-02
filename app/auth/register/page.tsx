@@ -12,15 +12,16 @@ import { Eye, EyeOff, Lock, Mail, User } from "lucide-react"
 
 export default function RegisterPage() {
   const router = useRouter()
+
   const [showPassword, setShowPassword] = useState(false)
+  const [role, setRole] = useState<"admin" | "student">("student")
+  const [error, setError] = useState("")
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
   })
-  const [role, setRole] = useState<"admin" | "student">("student")
-  const [error, setError] = useState("")
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -28,11 +29,12 @@ export default function RegisterPage() {
 
     // 1. Validation
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match!")
+      setError("Passwords do not match")
       return
     }
+
     if (formData.password.length < 6) {
-      setError("Password must be at least 6 characters long!")
+      setError("Password must be at least 6 characters")
       return
     }
 
@@ -61,6 +63,9 @@ export default function RegisterPage() {
         // Handle specific DB errors (like duplicate email)
         setError(data.error || "Registration failed. Please try again.")
       }
+
+      alert("Registration successful. Please login.")
+      router.push("/auth/login")
     } catch (err) {
       console.error("Register Error:", err)
       setError("Could not connect to the centralized database server.")
@@ -68,29 +73,25 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 sm:py-12 relative overflow-hidden">
-      {/* Background Effects */}
+    <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
-      <div className="absolute top-20 left-10 w-48 h-48 sm:w-72 sm:h-72 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-64 h-64 sm:w-96 sm:h-96 bg-accent/20 rounded-full blur-3xl animate-pulse delay-1000" />
 
-      {/* Register Card */}
       <div className="w-full max-w-md relative z-10">
-        <Link href="/" className="flex items-center justify-center gap-2 mb-6 sm:mb-8">
-          <Image src="/logo.png" alt="Codevocado" width={48} height={48} className="rounded-lg" />
-          <span className="font-bold text-xl sm:text-2xl">Codevocado</span>
+        <Link href="/" className="flex items-center justify-center gap-2 mb-8">
+          <Image src="/logo.png" alt="Codevocado" width={48} height={48} />
+          <span className="font-bold text-2xl">Codevocado</span>
         </Link>
 
-        <Card className="glass-card p-6 sm:p-8">
-          <div className="text-center mb-6 sm:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold mb-2">Create Account</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Get started with Codevocado today
+        <Card className="glass-card p-8">
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-bold">Create Account</h1>
+            <p className="text-muted-foreground">
+              Get started with Codevocado
             </p>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-destructive/20 border border-destructive/50 text-destructive text-sm">
+            <div className="mb-4 p-3 rounded bg-destructive/20 text-destructive text-sm">
               {error}
             </div>
           )}
@@ -122,93 +123,87 @@ export default function RegisterPage() {
           </div>
 
           <form onSubmit={handleRegister} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name" className="text-sm sm:text-base">Full Name</Label>
+            <div>
+              <Label>Full Name</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  id="name"
-                  type="text"
-                  placeholder="John Doe"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="pl-10 text-sm sm:text-base"
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
+                  className="pl-10"
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm sm:text-base">Email</Label>
+            <div>
+              <Label>Email</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  id="email"
                   type="email"
-                  placeholder="student@university.edu"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="pl-10 text-sm sm:text-base"
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
+                  className="pl-10"
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm sm:text-base">Password</Label>
+            <div>
+              <Label>Password</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="pl-10 pr-10 text-sm sm:text-base"
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  className="pl-10 pr-10"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="text-sm sm:text-base">Confirm Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="••••••••"
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  className="pl-10 text-sm sm:text-base"
-                  required
-                />
-              </div>
+            <div>
+              <Label>Confirm Password</Label>
+              <Input
+                type="password"
+                value={formData.confirmPassword}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    confirmPassword: e.target.value,
+                  })
+                }
+                required
+              />
             </div>
 
-            <Button type="submit" className="w-full neon-glow text-sm sm:text-base" size="lg">
+            <Button type="submit" className="w-full">
               Create Account
             </Button>
           </form>
 
-          <div className="mt-6 text-center text-xs sm:text-sm">
-            <span className="text-muted-foreground">Already have an account? </span>
-            <Link href="/auth/login" className="text-primary hover:underline font-medium">
+          <p className="text-center text-sm mt-4">
+            Already have an account?{" "}
+            <Link href="/auth/login" className="text-primary">
               Sign in
             </Link>
-          </div>
+          </p>
         </Card>
-
-        <p className="text-center text-xs sm:text-sm text-muted-foreground mt-4 sm:mt-6 px-4">
-          By creating an account, you agree to our Terms of Service and Privacy Policy
-        </p>
       </div>
     </div>
   )
