@@ -26,7 +26,7 @@ export default function RegisterPage() {
     e.preventDefault()
     setError("")
 
-    // Basic validation
+    // 1. Validation
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match!")
       return
@@ -36,46 +36,8 @@ export default function RegisterPage() {
       return
     }
 
-    // LocalStorage users logic (fallback)
-    const storedUsers = localStorage.getItem("users")
-    const users = storedUsers ? JSON.parse(storedUsers) : []
-
-    const existingUser = users.find((u: any) => u.email === formData.email)
-    if (existingUser) {
-      setError("An account with this email already exists!")
-      return
-    }
-
-    const newUser = {
-      name: formData.name,
-      email: formData.email,
-      password: formData.password,
-      role: role,
-      studentId:
-        role === "student"
-          ? `ST${Math.floor(1000000 + Math.random() * 9000000)}`
-          : undefined,
-    }
-
-    // Save locally
-    users.push(newUser)
-    localStorage.setItem("users", JSON.stringify(users))
-    localStorage.setItem(
-      "currentUser",
-      JSON.stringify({
-        name: newUser.name,
-        email: newUser.email,
-        role: newUser.role,
-        studentId: newUser.studentId,
-      })
-    )
-
-    // Redirect locally
-    if (role === "admin") router.push("/admin/dashboard")
-    else router.push("/student/dashboard")
-
-    // Backend API call (optional)
     try {
+      // 2. The Real Backend API call to your Centralized DB
       const response = await fetch("http://localhost:5000/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -83,20 +45,25 @@ export default function RegisterPage() {
           name: formData.name,
           email: formData.email,
           password: formData.password,
-          role: role === "admin" ? 1 : 3, // Based on your roles table
+          role: role // Send 'student' or 'admin' string
         }),
       })
 
       const data = await response.json()
+
       if (response.ok) {
-        alert("Registration successful! Redirecting to login...")
+        // 3. Success! Clear any old local data and move to Login
+        // We don't log them in automatically to ensure the DB record is solid
+        localStorage.removeItem("users") // Clean up old mock data
+        alert("Registration successful! Please log in with your new account.")
         router.push("/auth/login")
       } else {
-        alert(data.error || "Registration failed")
+        // Handle specific DB errors (like duplicate email)
+        setError(data.error || "Registration failed. Please try again.")
       }
     } catch (err) {
       console.error("Register Error:", err)
-      alert("Could not connect to the backend server.")
+      setError("Could not connect to the centralized database server.")
     }
   }
 

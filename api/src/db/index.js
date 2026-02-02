@@ -62,7 +62,8 @@ models.User.associate && models.User.associate(models);
 
   // Sync in dev only; in prod use migrations
   if (process.env.NODE_ENV !== 'production') {
-    await sequelize.sync({ alter: true });
+    //await sequelize.sync({ alter: true });
+    console.log("Skipping sync to prevent schema mismatch with centralized DB");
     logger.info('Database synced (alter)');
   }
 

@@ -2,7 +2,7 @@ const { DataTypes } = require('sequelize');
 
 module.exports = (sequelize) => {
   const User = sequelize.define('User', {
-    id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: { type: DataTypes.STRING, allowNull: false },
     email: { type: DataTypes.STRING, allowNull: false, unique: true },
     password: { type: DataTypes.STRING, allowNull: false },
@@ -11,7 +11,10 @@ module.exports = (sequelize) => {
     blocked: { type: DataTypes.BOOLEAN, defaultValue: false },
     meta: { type: DataTypes.JSON, allowNull: true }
   }, {
-    tableName: 'users'
+    tableName: 'users',
+    timestamps: true,           
+    underscored: true,
+    paranoid: true
   });
 
   return User;

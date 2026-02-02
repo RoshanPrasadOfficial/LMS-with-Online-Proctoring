@@ -6,17 +6,13 @@ import { Button } from "@/components/ui/button"
 import { Calendar, Clock, Trophy, CheckCircle, AlertCircle, Play, Eye } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-
+import { jwtDecode } from "jwt-decode";
 interface UserPayload {
-<<<<<<< HEAD
   id: number;
   email: string;
   name: string;
   role: string;
-=======
-  name: string
-  studentId?: string
->>>>>>> db6cac880fb38976e3acb640dc4a1b5e9bc242a3
+  studentId?: string;
 }
 
 interface Exam {
@@ -28,76 +24,87 @@ interface Exam {
 }
 
 export default function StudentDashboard() {
-<<<<<<< HEAD
   const [user, setUser] = useState<UserPayload | null>(null);
   const [upcomingExams, setUpcomingExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const fetchPublishedExams = async (token: string) => {
+  try {
+    // 1. Check if we are using a mock token
+    if (token.startsWith("mock-token")) {
+      console.log("DEBUG: Using mock exams for local user");
+      const mockExams: Exam[] = [
+        { 
+          id: 101, 
+          exam_name: "Mock Logic Test (Local)", 
+          status: "published", 
+          start_time: new Date().toISOString(), 
+          duration: 60 
+        }
+      ];
+      setUpcomingExams(mockExams);
+      setLoading(false);
+      return;
+    }
 
+    // 2. Otherwise, proceed with real API call
+    const response = await fetch('http://localhost:5000/api/exams', {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const published = data.filter((exam: Exam) => exam.status === "published");
+      setUpcomingExams(published);
+    } else {
+      console.error("Server returned an error:", response.status);
+      // Fallback to empty if API fails so the UI doesn't hang
+      setUpcomingExams([]);
+    }
+  } catch (error) {
+    console.error("Fetch error:", error);
+    setUpcomingExams([]); 
+  } finally {
+    setLoading(false);
+  }
+};
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
-    
-    if (!token) {
+    const storedUser = localStorage.getItem("currentUser");
+
+    if (!token && !storedUser) {
       router.push("/auth/login");
       return;
     }
 
     try {
-      const decoded = jwtDecode<UserPayload>(token);
-      setUser(decoded);
-      fetchPublishedExams(token);
+      if (token) {
+  // Check if token looks like a JWT (has 2 dots)
+  if (token.split(".").length === 3) {
+    // Real JWT
+    const decoded = jwtDecode<UserPayload>(token);
+    setUser(decoded);
+    fetchPublishedExams(token);
+  } else {
+    // Backend token is NOT a JWT → treat as logged in
+    const storedUser = localStorage.getItem("currentUser");
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+    setLoading(false);
+  }
+      }
+
+      setLoading(false);
     } catch (error) {
-      console.error("Failed to decode token:", error);
-      localStorage.removeItem("accessToken");
+      console.error("Auth error:", error);
       router.push("/auth/login");
     }
   }, [router]);
-=======
-  const router = useRouter()
-  const [user, setUser] = useState<UserPayload>({ name: "Student", studentId: "N/A" })
-
-  // Get logged-in user from localStorage
-  useEffect(() => {
-    const currentUser = localStorage.getItem("currentUser")
-    if (currentUser) {
-      const data = JSON.parse(currentUser)
-      setUser({
-        name: data.name,
-        studentId: data.studentId || "N/A",
-      })
-    } else {
-      router.push("/auth/login")
-    }
-  }, [router])
-
-  const upcomingExams = [
-    { id: 1, title: "Machine Learning Midterm", date: "2025-01-20", time: "10:00 AM", duration: "90 min" },
-    { id: 2, title: "Database Systems Quiz", date: "2025-01-25", time: "2:00 PM", duration: "60 min" },
-    { id: 3, title: "Web Development Final", date: "2025-01-22", time: "9:00 AM", duration: "150 min" },
-  ]
->>>>>>> db6cac880fb38976e3acb640dc4a1b5e9bc242a3
-
-  const fetchPublishedExams = async (token: string) => {
-    try {
-      // Connects to the same backend endpoint used by the admin panel
-      const response = await fetch('http://localhost:5000/api/exams', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        // Filter: Show only exams published in the admin panel
-        const published = data.filter((exam: Exam) => exam.status === "published");
-        setUpcomingExams(published);
-      }
-    } catch (error) {
-      console.error("Fetch error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (loading) return <div>Checking authentication...</div>; // Prevent render until auth is confirmed
+  
 
   // Mock data for results section as per your current backend status
   const completedExams = [
@@ -113,11 +120,11 @@ export default function StudentDashboard() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
         <div className="relative z-10">
           <h1 className="text-4xl font-bold mb-2">
-            Welcome back, <span className="text-gradient">{user.name}</span>
+            Welcome back, <span className="text-gradient">{user?.name || 'Student'}</span>
           </h1>
           <p className="text-muted-foreground text-lg">
             {loading ? "Loading exams..." : `You have ${upcomingExams.length} exams available`}
-            ID: {user.studentId} • You have {upcomingExams.length} upcoming exams this week
+            ID: {user?.studentId || user?.id || 'N/A'} • You have {upcomingExams.length} upcoming exams this week
           </p>
         </div>
       </div>
@@ -212,18 +219,7 @@ export default function StudentDashboard() {
                     <div className="text-2xl font-bold">{exam.score}/{exam.maxScore}</div>
                     <div className="text-xs text-muted-foreground">{Math.round((exam.score / exam.maxScore) * 100)}%</div>
                   </div>
-<<<<<<< HEAD
                   <div className={`px-3 py-1 rounded-full text-xs font-medium ${exam.status === "passed" ? "bg-green-400/20 text-green-400" : "bg-red-400/20 text-red-400"}`}>
-=======
-
-                  <div
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      exam.status === "passed"
-                        ? "bg-green-400/20 text-green-400"
-                        : "bg-red-400/20 text-red-400"
-                    }`}
-                  >
->>>>>>> db6cac880fb38976e3acb640dc4a1b5e9bc242a3
                     {exam.status === "passed" ? "Passed" : "Failed"}
                   </div>
                   <Button size="sm" variant="outline" className="bg-transparent"><Eye className="w-4 h-4" /></Button>

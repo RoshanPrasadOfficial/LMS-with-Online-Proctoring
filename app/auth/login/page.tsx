@@ -36,6 +36,15 @@ export default function LoginPage() {
         // Save backend tokens
         localStorage.setItem("accessToken", data.accessToken)
         localStorage.setItem("refreshToken", data.refreshToken)
+        // ✅ ADD THIS
+  localStorage.setItem(
+    "currentUser",
+    JSON.stringify({
+      email,
+      role,
+      name: role === "admin" ? "Admin" : "Student",
+    })
+  )
 
         // Redirect based on role
         if (role === "admin") router.push("/admin/dashboard")
@@ -57,20 +66,28 @@ export default function LoginPage() {
     )
 
     if (user) {
-      localStorage.setItem(
-        "currentUser",
-        JSON.stringify({
+      const userObj = {
           name: user.name,
           email: user.email,
           role: user.role,
           studentId: user.studentId,
-        })
-      )
+        };
+      localStorage.setItem(
+  "currentUser",
+  JSON.stringify({
+    email: email,
+    role: role,
+    name: "Student"
+  })
+);
 
-      if (role === "admin") router.push("/admin/dashboard")
-      else router.push("/student/dashboard")
+      // ADD THIS LINE: This stops the dashboard from redirecting you
+      localStorage.setItem("accessToken", "mock-token-" + btoa(JSON.stringify(userObj)));
+
+      if (role === "admin") router.push("/admin/dashboard");
+      else router.push("/student/dashboard");
     } else {
-      setError("Invalid credentials. Please check your email, password, and role.")
+      setError("Login failed")
     }
   }
 

@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { sequelize } = require('../db');
+const { sequelize } = require('../db/index');
 const examController = require('../controllers/examController');
 const questionController = require('../controllers/questionController');
 const auth = require('../middleware/auth');
 const roleGuard = require('../middleware/roleGuard');
+
 
 router.post('/', auth, roleGuard(['Admin','Examiner']), examController.createExam);
 router.get('/', auth, examController.listExams);
@@ -37,3 +38,13 @@ router.get('/:id/questions', auth, async (req, res) => {
 });
 
 module.exports = router;
+exports.listExams = async (req, res) => {
+  try {
+    // This fetches data directly from the remote centralized DB
+    const [rows] = await db.query('SELECT * FROM exams');
+    res.status(200).json(rows);
+  } catch (error) {
+    console.error("Database Error:", error);
+    res.status(500).json({ error: "Could not fetch exams from database" });
+  }
+};

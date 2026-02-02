@@ -1,19 +1,34 @@
 const bcrypt = require('bcrypt');
-const { sequelize } = require('../db');
+const { sequelize } = require('../db/index'); 
 const TokenService = require('../services/tokenService');
 const { Op } = require('sequelize');
 const config = require('../config');
-
+const db = require('../db');
 const SALT_ROUNDS = 12;
 
 const register = async (req, res, next) => {
   try {
     const { name, email, password, role } = req.body;
-    const User = require('../models/user')(sequelize);
+    const User = sequelize.models.User;
+
     const existing = await User.findOne({ where: { email } });
     if (existing) return res.status(400).json({ error: 'Email already in use' });
+
     const hash = await bcrypt.hash(password, SALT_ROUNDS);
-    const user = await User.create({ name, email, password: hash, role_id: role || 3 });
+
+    // Map string roles to your DB IDs
+    // Assuming 1 = Admin, 3 = Student based on your code
+    let roleId = 3; 
+    if (role === 'admin') roleId = 1;
+    if (role === 'student') roleId = 3;
+
+    const user = await User.create({ 
+      name, 
+      email, 
+      password: hash, 
+      role_id: roleId 
+    });
+
     res.status(201).json({ id: user.id, email: user.email });
   } catch (err) {
     next(err);

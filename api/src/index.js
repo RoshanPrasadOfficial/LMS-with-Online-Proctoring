@@ -3,7 +3,7 @@ const express = require('express');
 const http = require('http');
 const helmet = require('helmet');
 const cors = require('cors');
-const { initDb } = require('./db');
+const { initDb } = require('./db/index');
 const { initSocket } = require('./socket');
 const logger = require('./utils/logger');
 const errorHandler = require('./middleware/errorHandler');
@@ -52,7 +52,7 @@ app.use('/api/notifications', notificationRoutes);
 
 app.use(errorHandler);
 
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 5000;
 
 initDb()
   .then(() => {
