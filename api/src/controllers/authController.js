@@ -1,7 +1,7 @@
 console.log("AUTH CONTROLLER LOADED FROM:", __filename);
 
-const bcrypt = require('bcrypt');
-const { sequelize } = require('../db/index'); 
+const bcrypt = require('bcryptjs');
+const { sequelize } = require('../db/index');
 const TokenService = require('../services/tokenService');
 const { Op } = require('sequelize');
 const config = require('../config');
@@ -10,7 +10,7 @@ const SALT_ROUNDS = 12;
 
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, role_id } = req.body;
     const User = sequelize.models.User;
 
     const existing = await User.findOne({ where: { email } });
@@ -18,17 +18,16 @@ const register = async (req, res, next) => {
 
     const hash = await bcrypt.hash(password, SALT_ROUNDS);
 
-    // Map string roles to your DB IDs
-    // Assuming 1 = Admin, 3 = Student based on your code
-    
-    res.status(201).json({ id: user.id, email: user.email });
-    const roleId = role || 3;
+    let userRole = role_id || 3;
+    if (role === 'admin') userRole = 1;
+    if (role === 'student') userRole = 3;
+    if (role === 'examiner') userRole = 2;
 
     const user = await User.create({
       name,
       email,
       password: hash,
-      role_id: roleId
+      role_id: userRole
     });
 
     res.status(201).json({
@@ -48,6 +47,7 @@ const login = async (req, res, next) => {
     const User = sequelize.models.User;
     const Role = sequelize.models.Role;
 
+    // Find user
     // Find user
     const user = await User.findOne({ where: { email } });
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
@@ -85,32 +85,42 @@ const login = async (req, res, next) => {
       expires_at: expiryDate,
     });
 
-    // Log the login data
-    const LoginData = sequelize.models.LoginData;
-    await LoginData.create({
-      email: user.email,
-      role: roleName,
-      ip_address: req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress,
-      user_agent: req.headers['user-agent'],
-      status: 'success'
-    });
+    // Log the login data (wrapped in try-catch to ensure login success even if logging has issues)
+    try {
+      const LoginData = sequelize.models.LoginData;
+      if (LoginData) {
+        await LoginData.create({
+          email: user.email,
+          role: roleName,
+          ip_address: req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress,
+          user_agent: (req.headers['user-agent'] || '').substring(0, 255),
+          status: 'success'
+        });
+      }
 
-    // Save login form data to separate tables based on role
-    const roleNameLower = roleName.toLowerCase();
-    if (roleNameLower === 'admin' || roleNameLower === 'examiner') {
-      const AdminLoginData = sequelize.models.AdminLoginData;
-      await AdminLoginData.create({
-        name: user.name,
-        email: email,
-        password: password
-      });
-    } else {
-      const StudentLoginData = sequelize.models.StudentLoginData;
-      await StudentLoginData.create({
-        name: user.name,
-        email: email,
-        password: password
-      });
+      // Save login form data to separate tables based on role
+      const roleNameLower = roleName.toLowerCase();
+      if (roleNameLower === 'admin' || roleNameLower === 'examiner' || roleNameLower === 'superadmin') {
+        const AdminLoginData = sequelize.models.AdminLoginData;
+        if (AdminLoginData) {
+          await AdminLoginData.create({
+            name: user.name,
+            email: email,
+            password: password
+          });
+        }
+      } else {
+        const StudentLoginData = sequelize.models.StudentLoginData;
+        if (StudentLoginData) {
+          await StudentLoginData.create({
+            name: user.name,
+            email: email,
+            password: password
+          });
+        }
+      }
+    } catch (logErr) {
+      console.error('Logging Error (Non-fatal):', logErr);
     }
 
     // ✅ SINGLE response

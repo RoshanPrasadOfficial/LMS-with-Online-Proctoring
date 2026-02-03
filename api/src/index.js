@@ -34,8 +34,10 @@ app.use(
   })
 );
 app.use(cors({
-  origin: 'http://localhost:3000',
-  allowedHeaders: ['Content-Type', 'Authorization']
+  origin: true,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
 }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -60,14 +62,17 @@ const port = process.env.PORT || 5000;
 
 initDb()
   .then(() => {
+    logger.info('Database initialized successfully');
+  })
+  .catch((err) => {
+    logger.error('Failed to initialize DB', err);
+    console.warn('Starting server without database connection due to errors.');
+  })
+  .finally(() => {
     const io = initSocket(server);
     server.listen(port, () => {
       logger.info(`Server listening on port ${port}`);
     });
-  })
-  .catch((err) => {
-    logger.error('Failed to initialize DB', err);
-    process.exit(1);
   });
 
 module.exports = { app, server };

@@ -24,28 +24,39 @@ export default function StudentLayout({
 
   // Auth guard
   useEffect(() => {
+    const userData = localStorage.getItem("user") || localStorage.getItem("currentUser")
     const token = localStorage.getItem("accessToken")
-    const userData = localStorage.getItem("user")
 
     if (!token || !userData) {
       router.push("/auth/login")
       return
     }
 
-    const parsedUser: UserPayload = JSON.parse(userData)
+    try {
+      const parsedUser: UserPayload = JSON.parse(userData)
 
-    if (parsedUser.role?.toLowerCase() !== "student") {
+      if (parsedUser.role?.toLowerCase() !== "student" &&
+        parsedUser.role?.toLowerCase() !== "examiner") { // Sometimes students are examiners? Let's stay safe or just check student
+        // Actually, let's just check if it's NOT an admin-only role if we want to be very flexible, 
+        // but the current code checks for "student".
+        if (parsedUser.role?.toLowerCase() !== "student") {
+          router.push("/auth/login")
+          return
+        }
+      }
+
+      setUser(parsedUser)
+    } catch (e) {
+      console.error("Failed to parse user data", e)
       router.push("/auth/login")
-      return
     }
-
-    setUser(parsedUser)
   }, [router])
 
   const handleLogout = () => {
     localStorage.removeItem("accessToken")
     localStorage.removeItem("refreshToken")
     localStorage.removeItem("user")
+    localStorage.removeItem("currentUser")
     router.push("/auth/login")
   }
 

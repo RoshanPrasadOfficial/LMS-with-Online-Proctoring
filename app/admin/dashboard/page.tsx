@@ -48,68 +48,62 @@ export default function AdminDashboard() {
       .catch((err) => console.error(err))
   }, [range])
 
-  // Admin guard
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user") || "{}")
-    if (user.role?.toLowerCase() !== "admin") {
-      router.push("/auth/login")
-    }
-  }, [router])
+
 
   const stats = summary
     ? [
-        {
-          title: "Total Exams",
-          value: summary.totalExams,
-          change: `${summary.examsChange} from last period`,
-          trend:
-            summary.examsChange === "0%"
-              ? "neutral"
-              : summary.examsChange.startsWith("-")
+      {
+        title: "Total Exams",
+        value: summary.totalExams,
+        change: `${summary.examsChange} from last period`,
+        trend:
+          summary.examsChange === "0%"
+            ? "neutral"
+            : summary.examsChange.startsWith("-")
               ? "down"
               : "up",
-          icon: FileText,
-          color: "text-blue-400",
-          bgColor: "bg-blue-400/10",
-        },
-        {
-          title: "Total Candidates",
-          value: summary.totalCandidates,
-          change: `${summary.candidatesChange} from last period`,
-          trend:
-            summary.candidatesChange === "0%"
-              ? "neutral"
-              : summary.candidatesChange.startsWith("-")
+        icon: FileText,
+        color: "text-blue-400",
+        bgColor: "bg-blue-400/10",
+      },
+      {
+        title: "Total Candidates",
+        value: summary.totalCandidates,
+        change: `${summary.candidatesChange} from last period`,
+        trend:
+          summary.candidatesChange === "0%"
+            ? "neutral"
+            : summary.candidatesChange.startsWith("-")
               ? "down"
               : "up",
-          icon: Users,
-          color: "text-cyan-400",
-          bgColor: "bg-cyan-400/10",
-        },
-        {
-          title: "Pass Rate",
-          value: `${summary.avgPassRate}%`,
-          change: summary.passRateChange,
-          trend: "up",
-          icon: Activity,
-          color: "text-green-400",
-          bgColor: "bg-green-400/10",
-        },
-        {
-          title: "Violations",
-          value: summary.violations,
-          change: summary.violationsChange,
-          trend:
-            summary.violationsChange === "0%"
-              ? "neutral"
-              : summary.violationsChange.startsWith("-")
+        icon: Users,
+        color: "text-cyan-400",
+        bgColor: "bg-cyan-400/10",
+      },
+      {
+        title: "Pass Rate",
+        value: `${summary.avgPassRate}%`,
+        change: summary.passRateChange,
+        trend: "up",
+        icon: Activity,
+        color: "text-green-400",
+        bgColor: "bg-green-400/10",
+      },
+      {
+        title: "Violations",
+        value: summary.violations,
+        change: summary.violationsChange,
+        trend:
+          summary.violationsChange === "0%"
+            ? "neutral"
+            : summary.violationsChange.startsWith("-")
               ? "down"
               : "up",
-          icon: AlertTriangle,
-          color: "text-red-400",
-          bgColor: "bg-red-400/10",
-        },
-      ]
+        icon: AlertTriangle,
+        color: "text-red-400",
+        bgColor: "bg-red-400/10",
+      },
+    ]
     : []
 
   const recentExams = [
@@ -152,8 +146,8 @@ export default function AdminDashboard() {
               </div>
               <div className="flex items-center gap-1 text-xs font-medium">
                 {stat.trend === "up" ? <ArrowUpRight className="w-3 h-3 text-green-400" /> :
-                 stat.trend === "down" ? <ArrowDownRight className="w-3 h-3 text-red-400" /> :
-                 <Activity className="w-3 h-3 text-yellow-400" />}
+                  stat.trend === "down" ? <ArrowDownRight className="w-3 h-3 text-red-400" /> :
+                    <Activity className="w-3 h-3 text-yellow-400" />}
                 {stat.change}
               </div>
             </div>

@@ -38,74 +38,32 @@ export default function LoginPage() {
         // Save backend tokens
         localStorage.setItem("accessToken", data.accessToken)
         localStorage.setItem("refreshToken", data.refreshToken)
-        // ✅ ADD THIS
-  localStorage.setItem(
-    "currentUser",
-    JSON.stringify({
-      email,
-      role,
-      name: role === "admin" ? "Admin" : "Student",
-    })
-  )
 
-        // Redirect based on role
-        if (role === "admin") router.push("/admin/dashboard")
-        else router.push("/student/dashboard")
+        // Save user data from backend
+        const userToStore = data.user || {
+          email,
+          role: data.user?.role || role,
+          name: data.user?.name || (role === "admin" ? "Admin" : "Student"),
+        }
+        localStorage.setItem("currentUser", JSON.stringify(userToStore))
+        localStorage.setItem("user", JSON.stringify(userToStore))
+
+        // Redirect based on backend role
+        const backendRole = (userToStore.role || "").toString().toLowerCase()
+        const adminRoles = ["admin", "examiner", "instructor", "superadmin"]
+        if (adminRoles.includes(backendRole)) {
+          router.push("/admin/dashboard")
+        } else {
+          router.push("/student/dashboard")
+        }
         return
       } else {
         setError(data.error || "Login failed")
         return
       }
-
-      // Save tokens & user
-      localStorage.setItem("accessToken", data.accessToken)
-      localStorage.setItem("refreshToken", data.refreshToken)
-      if (data.user) {
-        localStorage.setItem("currentUser", JSON.stringify(data.user))
-      }
-
-      // Redirect based on backend role
-      const backendRole = (data.user?.role || "").toString().toLowerCase()
-      if (backendRole === "admin" || backendRole === "examiner") {
-        router.push("/admin/dashboard")
-      } else {
-        router.push("/student/dashboard")
-      }
     } catch (err) {
       console.error("Backend connection failed:", err)
-    }
-
-    // Fallback: Check localStorage users
-    const storedUsers = localStorage.getItem("users")
-    const users = storedUsers ? JSON.parse(storedUsers) : []
-
-    const user = users.find(
-      (u: any) => u.email === email && u.password === password && u.role === role
-    )
-
-    if (user) {
-      const userObj = {
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          studentId: user.studentId,
-        };
-      localStorage.setItem(
-  "currentUser",
-  JSON.stringify({
-    email: email,
-    role: role,
-    name: "Student"
-  })
-);
-
-      // ADD THIS LINE: This stops the dashboard from redirecting you
-      localStorage.setItem("accessToken", "mock-token-" + btoa(JSON.stringify(userObj)));
-
-      if (role === "admin") router.push("/admin/dashboard");
-      else router.push("/student/dashboard");
-    } else {
-      setError("Login failed")
+      setError("Could not connect to the backend server. Please ensure the API is running.")
     }
   }
 
@@ -138,27 +96,31 @@ export default function LoginPage() {
             </div>
           )}
 
+          {typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('registered') && !error && (
+            <div className="mb-4 p-3 rounded bg-green-500/20 text-green-500 text-sm border border-green-500/30">
+              Registration successful! Please sign in.
+            </div>
+          )}
+
           {/* Role Toggle */}
           <div className="flex gap-2 mb-6">
             <button
               type="button"
               onClick={() => setRole("student")}
-              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
-                role === "student"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
-              }`}
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${role === "student"
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                }`}
             >
               Student
             </button>
             <button
               type="button"
               onClick={() => setRole("admin")}
-              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
-                role === "admin"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
-              }`}
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${role === "admin"
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                }`}
             >
               Admin
             </button>
