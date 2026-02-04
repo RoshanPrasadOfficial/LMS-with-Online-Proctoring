@@ -14,8 +14,6 @@ const sequelize = new Sequelize(
     paranoid: true
   }
 });
-console.log("GLOBAL SEQUELIZE OPTIONS:", sequelize.options);
-console.log("GLOBAL DEFINE OPTIONS:", sequelize.options.define);
 
 
 const initDb = async () => {
@@ -30,10 +28,8 @@ const initDb = async () => {
   const ViolationLog = require('../models/violationLog')(sequelize);
   const Result = require('../models/result')(sequelize);
   const RefreshToken = require('../models/refreshToken')(sequelize);
-  const LoginData = require('../models/loginData')(sequelize);
-  const StudentLoginData = require('../models/studentLoginData')(sequelize);
-  const AdminLoginData = require('../models/adminLoginData')(sequelize);
-
+  const LoginDetails = require('../models/loginDetails')(sequelize);
+  
   // Associations
   const models = sequelize.models;
 
@@ -45,7 +41,8 @@ const initDb = async () => {
 
   Exam.belongsToMany(User, { through: 'exam_candidates', as: 'candidates' });
   User.belongsToMany(Exam, { through: 'exam_candidates', as: 'exams' });
-
+  // This tells Sequelize that User has a role_id pointing to Role
+  User.belongsTo(Role, { foreignKey: 'role_id', as: 'role' });
   Question.belongsTo(Exam, { foreignKey: 'exam_id' });
   Exam.hasMany(Question, { foreignKey: 'exam_id' });
 

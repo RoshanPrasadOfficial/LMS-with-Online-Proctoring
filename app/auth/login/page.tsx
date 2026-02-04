@@ -19,96 +19,44 @@ export default function LoginPage() {
   const [role, setRole] = useState<"admin" | "student">("student")
   const [error, setError] = useState("")
 
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setError("")
+const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault()
+  setError("")
 
-    try {
-      const res = await fetch("http://localhost:5000/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      })
-
-      const data = await res.json()
-
-      if (res.ok) {
-        // Save backend tokens
-        localStorage.setItem("accessToken", data.accessToken)
-        localStorage.setItem("refreshToken", data.refreshToken)
-        // ✅ ADD THIS
-  localStorage.setItem(
-    "currentUser",
-    JSON.stringify({
-      email,
-      role,
-      name: role === "admin" ? "Admin" : "Student",
+  try {
+    const res = await fetch("http://localhost:5000/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     })
-  )
 
-        // Redirect based on role
-        if (role === "admin") router.push("/admin/dashboard")
-        else router.push("/student/dashboard")
-        return
-      } else {
-        setError(data.error || "Login failed")
-        return
-      }
+    const data = await res.json()
 
-      // Save tokens & user
+    if (res.ok) {
+      // 1. Save Tokens
       localStorage.setItem("accessToken", data.accessToken)
       localStorage.setItem("refreshToken", data.refreshToken)
-      if (data.user) {
-        localStorage.setItem("currentUser", JSON.stringify(data.user))
-      }
 
-      // Redirect based on backend role
-      const backendRole = (data.user?.role || "").toString().toLowerCase()
-      if (backendRole === "admin" || backendRole === "examiner") {
+      // 2. Save User (using backend data)
+      
+      // We use 'currentUser' as our standard key
+      localStorage.setItem("currentUser", JSON.stringify(data.user))
+
+      // 3. Redirect based on the role the BACKEND returned
+      const roleFromServer = data.user.role.toLowerCase()
+      if (roleFromServer === "admin") {
         router.push("/admin/dashboard")
       } else {
         router.push("/student/dashboard")
       }
-    } catch (err) {
-      console.error("Backend connection failed:", err)
-    }
-
-    // Fallback: Check localStorage users
-    const storedUsers = localStorage.getItem("users")
-    const users = storedUsers ? JSON.parse(storedUsers) : []
-
-    const user = users.find(
-      (u: any) => u.email === email && u.password === password && u.role === role
-    )
-
-    if (user) {
-      const userObj = {
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          studentId: user.studentId,
-        };
-      localStorage.setItem(
-  "currentUser",
-  JSON.stringify({
-    email: email,
-    role: role,
-    name: "Student"
-  })
-);
-
-      // ADD THIS LINE: This stops the dashboard from redirecting you
-      localStorage.setItem("accessToken", "mock-token-" + btoa(JSON.stringify(userObj)));
-
-      if (role === "admin") router.push("/admin/dashboard");
-      else router.push("/student/dashboard");
     } else {
-      setError("Login failed")
+      setError(data.error || "Login failed")
     }
+  } catch (err) {
+    console.error("Connection failed:", err)
+    setError("Could not connect to the server.")
   }
-
+}
   return (
     <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
       {/* Background */}

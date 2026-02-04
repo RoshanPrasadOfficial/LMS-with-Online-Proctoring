@@ -48,13 +48,16 @@ export default function AdminDashboard() {
       .catch((err) => console.error(err))
   }, [range])
 
-  // Admin guard
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user") || "{}")
-    if (user.role?.toLowerCase() !== "admin") {
-      router.push("/auth/login")
-    }
-  }, [router])
+ // Admin guard - FIXED
+useEffect(() => {
+  // 1. Change 'user' to 'currentUser' to match what your login page saves
+  const user = JSON.parse(localStorage.getItem("currentUser") || "{}") 
+  
+  // 2. Check if the object actually has data
+  if (!user.role || user.role.toLowerCase() !== "admin") {
+    router.push("/auth/login")
+  }
+}, [router])
 
   const stats = summary
     ? [

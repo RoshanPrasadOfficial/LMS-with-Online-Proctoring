@@ -87,11 +87,11 @@ export function AdminSidebar() {
         <div className="p-4 border-t border-border/50">
           <div className="flex items-center gap-3 mb-3 px-2">
             <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold">
-              {user.name.charAt(0)}
+              {user?.name?.charAt(0) || "A"}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-medium truncate">{user.name}</div>
-              <div className="text-xs text-muted-foreground truncate">{user.email}</div>
+              <div className="font-medium truncate">{user?.name || "Admin"}</div>
+              <div className="text-xs text-muted-foreground truncate">{user?.email || "admin@codevocado.com"}</div>
             </div>
           </div>
           <Link

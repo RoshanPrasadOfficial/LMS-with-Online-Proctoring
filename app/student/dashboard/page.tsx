@@ -71,38 +71,36 @@ export default function StudentDashboard() {
     }
   }
 
-  useEffect(() => {
-    const token = localStorage.getItem("accessToken")
-    const storedUser = localStorage.getItem("currentUser")
+  // app/student/dashboard/page.tsx
 
-    if (!token && !storedUser) {
-      router.push("/auth/login")
-      return
+// app/student/dashboard/page.tsx
+
+useEffect(() => {
+  const token = localStorage.getItem("accessToken");
+  const storedUser = localStorage.getItem("currentUser");
+
+  if (!token || !storedUser) {
+    router.push("/auth/login");
+    return;
+  }
+
+  try {
+    const parsedUser = JSON.parse(storedUser);
+
+    // Ensure the user actually has the "student" role
+    if (parsedUser.role !== "student") {
+      router.push("/auth/login");
+      return;
     }
 
-    try {
-      if (token) {
-        // Check if token looks like a JWT (has 2 dots)
-        if (token.split(".").length === 3) {
-          const decoded = jwtDecode<UserPayload>(token)
-          setUser(decoded)
-          fetchPublishedExams(token)
-        } else {
-          // Backend token is NOT a JWT → treat as logged in
-          if (storedUser) {
-            setUser(JSON.parse(storedUser))
-          }
-          setLoading(false)
-        }
-      } else if (storedUser) {
-        setUser(JSON.parse(storedUser))
-        setLoading(false)
-      }
-    } catch (error) {
-      console.error("Auth error:", error)
-      router.push("/auth/login")
-    }
-  }, [router])
+    setUser(parsedUser);
+    fetchPublishedExams(token);
+    setLoading(false); // Make sure to stop the loading spinner
+  } catch (error) {
+    console.error("Auth error:", error);
+    router.push("/auth/login");
+  }
+}, [router]);
 
   const completedExams = [
     { id: 1, title: "Data Structures Final", score: 85, maxScore: 100, status: "passed", date: "2025-01-15" },
