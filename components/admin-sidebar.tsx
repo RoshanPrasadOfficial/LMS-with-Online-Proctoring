@@ -94,13 +94,19 @@ export function AdminSidebar() {
               <div className="text-xs text-muted-foreground truncate">{user?.email || "admin@codevocado.com"}</div>
             </div>
           </div>
-          <Link
-            href="/auth/login"
-            className="flex items-center gap-3 px-4 py-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
+          <button
+            onClick={() => {
+              localStorage.removeItem("user")
+              localStorage.removeItem("currentUser")
+              localStorage.removeItem("accessToken")
+              localStorage.removeItem("refreshToken")
+              window.location.href = "/auth/login"
+            }}
+            className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
           >
             <LogOut className="w-4 h-4" />
             <span className="text-sm">Logout</span>
-          </Link>
+          </button>
         </div>
       </aside>
     </>

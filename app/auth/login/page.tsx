@@ -86,27 +86,31 @@ const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
             </div>
           )}
 
+          {typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('registered') && !error && (
+            <div className="mb-4 p-3 rounded bg-green-500/20 text-green-500 text-sm border border-green-500/30">
+              Registration successful! Please sign in.
+            </div>
+          )}
+
           {/* Role Toggle */}
           <div className="flex gap-2 mb-6">
             <button
               type="button"
               onClick={() => setRole("student")}
-              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
-                role === "student"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
-              }`}
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${role === "student"
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                }`}
             >
               Student
             </button>
             <button
               type="button"
               onClick={() => setRole("admin")}
-              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
-                role === "admin"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
-              }`}
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${role === "admin"
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                }`}
             >
               Admin
             </button>

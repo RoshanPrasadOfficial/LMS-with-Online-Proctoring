@@ -8,7 +8,7 @@ const SALT_ROUNDS = 12;
 
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, role_id } = req.body;
     const User = sequelize.models.User;
 
     const existing = await User.findOne({ where: { email } });

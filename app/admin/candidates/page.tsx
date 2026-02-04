@@ -12,12 +12,7 @@ export default function CandidatesPage() {
   const [candidates, setCandidates] = useState<any[]>([])
   const router = useRouter()
 
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user") || "{}")
-    if (user.role?.toLowerCase() !== "admin") {
-      router.push("/auth/login")
-    }
-  }, [])
+
 
   useEffect(() => {
     const token = localStorage.getItem("accessToken")
@@ -29,7 +24,7 @@ export default function CandidatesPage() {
       .catch(() => setCandidates([]))
   }, [])
 
-  
+
 
 
 
@@ -145,13 +140,12 @@ export default function CandidatesPage() {
                   </td>
                   <td className="py-4 px-4 text-center">
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        candidate.status === "active"
-                          ? "bg-green-400/20 text-green-400"
-                          : candidate.status === "blocked"
-                            ? "bg-red-400/20 text-red-400"
-                            : "bg-yellow-400/20 text-yellow-400"
-                      }`}
+                      className={`px-3 py-1 rounded-full text-xs font-medium ${candidate.status === "active"
+                        ? "bg-green-400/20 text-green-400"
+                        : candidate.status === "blocked"
+                          ? "bg-red-400/20 text-red-400"
+                          : "bg-yellow-400/20 text-yellow-400"
+                        }`}
                     >
                       {candidate.status.charAt(0).toUpperCase() + candidate.status.slice(1)}
                     </span>

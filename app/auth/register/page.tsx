@@ -54,18 +54,17 @@ export default function RegisterPage() {
       const data = await response.json()
 
       if (response.ok) {
-        // 3. Success! Clear any old local data and move to Login
-        // We don't log them in automatically to ensure the DB record is solid
-        localStorage.removeItem("users") // Clean up old mock data
-        alert("Registration successful! Please log in with your new account.")
-        router.push("/auth/login")
+        // 3. Success! Move to Login
+        localStorage.removeItem("users")
+        localStorage.removeItem("user")
+        localStorage.removeItem("currentUser")
+        localStorage.removeItem("accessToken")
+        router.push("/auth/login?registered=true")
+        return
       } else {
         // Handle specific DB errors (like duplicate email)
         setError(data.error || "Registration failed. Please try again.")
       }
-
-      alert("Registration successful. Please login.")
-      router.push("/auth/login")
     } catch (err) {
       console.error("Register Error:", err)
       setError("Could not connect to the centralized database server.")
@@ -101,22 +100,20 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => setRole("student")}
-              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
-                role === "student"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
-              }`}
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${role === "student"
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                }`}
             >
               Student
             </button>
             <button
               type="button"
               onClick={() => setRole("admin")}
-              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${
-                role === "admin"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
-              }`}
+              className={`flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-all ${role === "admin"
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                }`}
             >
               Admin
             </button>
