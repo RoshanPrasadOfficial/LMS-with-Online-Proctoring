@@ -90,7 +90,7 @@ export default function StudentLayout({
                     {user?.name || "Student"}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    ID: ST{user?.id?.toString().padStart(6, "0")}
+                    ID: ST{user?.id ? user.id.toString().padStart(6, "0") : "000000"}
                   </div>
                 </div>
               </div>

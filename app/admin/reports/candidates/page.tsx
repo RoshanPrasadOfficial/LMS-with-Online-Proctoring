@@ -10,7 +10,7 @@ export default function CandidatesReportPage() {
   const router = useRouter()
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/reports/candidates?start=2026-01-01&end=2026-12-31")
+    fetch("http://127.0.0.1:5000/api/reports/candidates?start=2026-01-01&end=2026-12-31")
       .then(res => res.json())
       .then(data => setCandidates(data))
   }, [])

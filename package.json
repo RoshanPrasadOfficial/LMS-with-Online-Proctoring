@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "npx -y concurrently \"npm run next-dev\" \"npm run backend\"",
+    "next-dev": "next dev",
+    "backend": "cd api && npm run dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint ."
@@ -70,6 +72,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "baseline-browser-mapping": "^2.9.19",
     "eslint": "^9.39.2",
     "eslint-config-next": "^16.1.3",
     "postcss": "^8.5",

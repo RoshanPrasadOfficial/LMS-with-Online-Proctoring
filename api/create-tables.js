@@ -206,35 +206,18 @@ async function createMissingTables() {
         )`
             },
             {
-                name: 'login_data',
-                sql: `CREATE TABLE IF NOT EXISTS login_data (
-          id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-          email VARCHAR(255) NOT NULL,
-          role VARCHAR(64) NOT NULL,
+                name: 'login_details',
+                sql: `CREATE TABLE IF NOT EXISTS login_details (
+          id INT PRIMARY KEY AUTO_INCREMENT,
+          user_id INT NOT NULL,
+          username VARCHAR(255) NOT NULL,
+          password VARCHAR(255) NOT NULL,
+          role VARCHAR(64),
+          accessToken TEXT,
+          status ENUM('0', '1') DEFAULT '1',
           login_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-          status VARCHAR(64) DEFAULT 'success',
-          ip_address VARCHAR(64),
-          user_agent VARCHAR(255)
-        )`
-            },
-            {
-                name: 'student_login_data',
-                sql: `CREATE TABLE IF NOT EXISTS student_login_data (
-          id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-          name VARCHAR(255),
-          email VARCHAR(255) NOT NULL,
-          password VARCHAR(255) NOT NULL,
-          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )`
-            },
-            {
-                name: 'admin_login_data',
-                sql: `CREATE TABLE IF NOT EXISTS admin_login_data (
-          id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-          name VARCHAR(255),
-          email VARCHAR(255),
-          password VARCHAR(255) NOT NULL,
-          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          modified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         )`
             }
         ];

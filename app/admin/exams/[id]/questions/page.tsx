@@ -42,7 +42,7 @@ export default function ExamQuestionPanel() {
   const fetchQuestions = async () => {
     try {
       const token = localStorage.getItem('accessToken')
-      const res = await fetch(`http://localhost:5000/api/exams/${id}/questions`, {
+      const res = await fetch(`http://127.0.0.1:5000/api/exams/${id}/questions`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const data = await res.json()
@@ -64,7 +64,7 @@ export default function ExamQuestionPanel() {
     if (!confirm("Delete this question?")) return;
     try {
       const token = localStorage.getItem('accessToken');
-      await fetch(`http://localhost:5000/api/questions/${qId}`, {
+      await fetch(`http://127.0.0.1:5000/api/questions/${qId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -78,7 +78,7 @@ export default function ExamQuestionPanel() {
     try {
       const token = localStorage.getItem('accessToken');
       const { id: _, ...rest } = q; // Remove ID to create a new record
-      const res = await fetch(`http://localhost:5000/api/exams/${id}/questions`, {
+      const res = await fetch(`http://127.0.0.1:5000/api/exams/${id}/questions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ ...rest, statement: `${rest.statement} (Copy)` })
@@ -99,8 +99,8 @@ export default function ExamQuestionPanel() {
       const token = localStorage.getItem('accessToken');
       const isUpdate = !!newQuestion.id;
       const url = isUpdate 
-        ? `http://localhost:5000/api/questions/${newQuestion.id}`
-        : `http://localhost:5000/api/exams/${id}/questions`;
+        ? `http://127.0.0.1:5000/api/questions/${newQuestion.id}`
+        : `http://127.0.0.1:5000/api/exams/${id}/questions`;
 
       const response = await fetch(url, {
         method: isUpdate ? 'PUT' : 'POST',
@@ -153,7 +153,7 @@ export default function ExamQuestionPanel() {
         }));
 
         const token = localStorage.getItem('accessToken');
-        const res = await fetch('http://localhost:5000/api/questions/import', {
+        const res = await fetch('http://127.0.0.1:5000/api/questions/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ questions: formatted })
@@ -175,7 +175,7 @@ export default function ExamQuestionPanel() {
     setShowBankModal(true);
     try {
       const token = localStorage.getItem('accessToken');
-      const res = await fetch(`http://localhost:5000/api/questions`, {
+      const res = await fetch(`http://127.0.0.1:5000/api/questions`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -191,7 +191,7 @@ export default function ExamQuestionPanel() {
     try {
       const token = localStorage.getItem('accessToken');
       await Promise.all(selectedBankIds.map(qId => 
-        fetch(`http://localhost:5000/api/questions/${qId}`, {
+        fetch(`http://127.0.0.1:5000/api/questions/${qId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ exam_id: id })

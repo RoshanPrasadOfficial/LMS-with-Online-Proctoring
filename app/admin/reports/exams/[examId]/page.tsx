@@ -33,7 +33,7 @@ const totalViolations = candidates.reduce(
 useEffect(() => {
   async function loadInsights() {
     const res = await fetch(
-      `http://localhost:5000/api/reports/exams/${examId}/insights`
+      `http://127.0.0.1:5000/api/reports/exams/${examId}/insights`
     );
     const data = await res.json();
     setInsights(data);
@@ -48,7 +48,7 @@ useEffect(() => {
     const fetchCandidates = async () => {
       try {
         const res = await fetch(
-          `http://localhost:5000/api/reports/exams/${examId}/candidates`
+          `http://127.0.0.1:5000/api/reports/exams/${examId}/candidates`
         )
         const data = await res.json()
         setCandidates(Array.isArray(data) ? data : [])

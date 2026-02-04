@@ -61,7 +61,7 @@ async function loadReports() {
     setLoading(true)
     const { start, end } = getDateRange(dateRange)
 
-    const BASE = "http://localhost:5000"
+    const BASE = "http://127.0.0.1:5000"
 
 const [summaryRes, examRes, violationRes, trendRes, highlightRes] = await Promise.all([
   fetch(`${BASE}/api/reports/summary?start=${start}&end=${end}`),
@@ -131,7 +131,7 @@ useEffect(() => {
   className="neon-glow"
   onClick={() => {
     const { start, end } = getDateRange(dateRange)
-    window.open(`http://localhost:5000/api/reports/export?start=${start}&end=${end}`)
+    window.open(`http://127.0.0.1:5000/api/reports/export?start=${start}&end=${end}`)
 
   }}
 >
@@ -388,7 +388,7 @@ useEffect(() => {
                     <Button
   size="sm"
   variant="ghost"
-  onClick={() => window.open(`http://localhost:5000/api/reports/export/exam/${exam.id}`)
+  onClick={() => window.open(`http://127.0.0.1:5000/api/reports/export/exam/${exam.id}`)
 }
 >
 
