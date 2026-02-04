@@ -1,0 +1,58 @@
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const helmet = require('helmet');
+const cors = require('cors');
+const { initDb } = require('./db');
+const { initSocket } = require('./socket');
+const logger = require('./utils/logger');
+const errorHandler = require('./middleware/errorHandler');
+
+const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
+const examRoutes = require('./routes/exams');
+const questionRoutes = require('./routes/questions');
+const examRoutesAttempt = require('./routes/exam');
+const proctorRoutes = require('./routes/proctor');
+const violationRoutes = require('./routes/violations');
+const resultRoutes = require('./routes/results');
+const candidateRoutes = require('./routes/candidate');
+const notificationRoutes = require('./routes/notifications');
+
+const app = express();
+const server = http.createServer(app);
+
+app.use(helmet());
+app.use(cors());
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/exams', examRoutes);
+app.use('/api/questions', questionRoutes);
+app.use('/api/exam', examRoutesAttempt);
+app.use('/api/proctor', proctorRoutes);
+app.use('/api/violations', violationRoutes);
+app.use('/api/results', resultRoutes);
+app.use('/api/candidate', candidateRoutes);
+app.use('/api/notifications', notificationRoutes);
+
+app.use(errorHandler);
+
+const port = process.env.PORT || 3000;
+
+initDb()
+  .then(() => {
+    const io = initSocket(server);
+    server.listen(port, () => {
+      logger.info(`Server listening on port ${port}`);
+    });
+  })
+  .catch((err) => {
+    logger.error('Failed to initialize DB', err);
+    process.exit(1);
+  });
+
+module.exports = { app, server };
