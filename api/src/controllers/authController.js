@@ -1,5 +1,5 @@
 const bcrypt = require('bcrypt');
-const { sequelize } = require('../db/index'); 
+const { sequelize } = require('../db/index');
 const TokenService = require('../services/tokenService');
 const { Op } = require('sequelize');
 const config = require('../config');
@@ -18,15 +18,15 @@ const register = async (req, res, next) => {
 
     // Map string roles to your DB IDs
     // Assuming 1 = Admin, 3 = Student based on your code
-    let roleId = 1; 
+    let roleId = 1;
     if (role === 'admin') roleId = 1;
     if (role === 'student') roleId = 3;
 
-    const user = await User.create({ 
-      name, 
-      email, 
-      password: hash, 
-      role_id: roleId 
+    const user = await User.create({
+      name,
+      email,
+      password: hash,
+      role_id: roleId
     });
 
     res.status(201).json({ id: user.id, email: user.email });
@@ -38,27 +38,28 @@ const register = async (req, res, next) => {
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    
+
     const User = sequelize.models.User;
     const Role = sequelize.models.Role;
     const LoginDetails = sequelize.models.LoginDetails;
 
     // 1. Find user (No 'include' here to avoid the Alias error)
-    const user = await User.findOne({ where: { email },
-      include: [{ model: Role, as: 'role' }] 
+    const user = await User.findOne({
+      where: { email },
+      include: [{ model: Role, as: 'role' }]
     });
-    
+
     // Check if user exists BEFORE doing anything else
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
-    
+
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
     // 2. Fetch role name using the role_id column
     const roleRecord = await Role.findByPk(user.role_id);
     const roleName = roleRecord ? roleRecord.name : 'student';
-    
-    
-    
+
+
+
     const accessToken = TokenService.generateAccessToken({ id: user.id, role: roleName });
     const refreshToken = TokenService.generateRefreshToken({ id: user.id });
 
@@ -73,15 +74,15 @@ const login = async (req, res, next) => {
       login_time: new Date()
     });
 
-    
+
     const RefreshToken = sequelize.models.RefreshToken;
     const expiryDate = new Date();
     expiryDate.setDate(expiryDate.getDate() + 7);
 
-    await RefreshToken.create({ 
-      token: refreshToken, 
+    await RefreshToken.create({
+      token: refreshToken,
       user_id: user.id,
-      expires_at: expiryDate 
+      expires_at: expiryDate
     });
 
     // 3. FINAL RESPONSE (Fixed casing and dynamic role)
@@ -99,7 +100,34 @@ const login = async (req, res, next) => {
     console.error("LOGIN ERROR:", err);
     res.status(500).json({ error: err.message });
   }
-};const logout = async (req, res, next) => {
+};
+
+const getLoginHistory = async (req, res, next) => {
+  try {
+    const LoginDetails = sequelize.models.LoginDetails;
+    const history = await LoginDetails.findAll({
+      order: [['login_time', 'DESC']],
+      limit: 100
+    });
+
+    // Map to match frontend expectations
+    const mappedHistory = history.map(h => ({
+      id: h.id,
+      email: h.username,
+      role: h.role || 'Student',
+      login_time: h.login_time,
+      status: h.status === '1' ? 'Success' : 'Failed',
+      ip_address: '127.0.0.1',
+      user_agent: 'Browser'
+    }));
+
+    res.json(mappedHistory);
+  } catch (err) {
+    console.error("LOGIN HISTORY ERROR:", err);
+    res.status(500).json({ error: err.message });
+  }
+};
+const logout = async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
     if (!refreshToken) return res.status(400).json({ error: 'refreshToken required' });
@@ -166,4 +194,4 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, logout, refreshToken, forgotPassword, resetPassword };
+module.exports = { register, login, logout, refreshToken, forgotPassword, resetPassword, getLoginHistory };
