@@ -15,7 +15,7 @@ router.delete('/:id', auth, roleGuard(['Admin']), examController.deleteExam);
 router.post('/:id/publish', auth, roleGuard(['Admin', 'Examiner']), examController.publishExam);
 router.post('/:id/assign-candidates', auth, roleGuard(['Admin', 'Examiner']), examController.assignCandidates);
 
-router.post('/:id/questions', auth, roleGuard(['Admin', 'Examiner']), questionController.createQuestion);
+router.post('exams/:id/questions', auth, roleGuard(['Admin', 'Examiner']), questionController.createQuestion);
 // GET /api/exams/:id/questions
 router.get('/:id/questions', auth, async (req, res) => {
   try {
