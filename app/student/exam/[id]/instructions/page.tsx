@@ -141,6 +141,66 @@ export default function ExamInstructionsPage({ params }: { params: Promise<{ id:
           </div>
         </div>
       </Card>
+      {/* Instructions */}
+      <Card className="glass-card p-6">
+        <h2 className="text-xl font-bold mb-6">Exam Rules & Guidelines</h2>
+        <div className="space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="w-2 h-2 rounded-full bg-primary" />
+            </div>
+            <div>
+               {/* DYNAMIC DURATION */}
+               <div className="font-medium mb-1">Duration: {examData?.duration ? Math.floor(examData.duration / 60) : "--"} minutes</div>
+               <div className="text-sm text-muted-foreground">The exam will auto-submit when time expires</div>
+             </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="w-2 h-2 rounded-full bg-primary" />
+            </div>
+            <div>
+              <div className="font-medium mb-1">Questions: 40 (MCQ + Subjective)</div>
+              <div className="text-sm text-muted-foreground">Total marks: 100</div>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="w-2 h-2 rounded-full bg-primary" />
+            </div>
+            <div>
+              <div className="font-medium mb-1">AI Proctoring Enabled</div>
+              <div className="text-sm text-muted-foreground">
+                Your face, voice, and screen activity will be monitored
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <div className="w-6 h-6 rounded-full bg-red-400/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <AlertTriangle className="w-3 h-3 text-red-400" />
+            </div>
+            <div>
+              <div className="font-medium mb-1 text-red-400">No Tab Switching</div>
+              <div className="text-sm text-muted-foreground">Switching tabs will be flagged as a violation</div>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <div className="w-6 h-6 rounded-full bg-red-400/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <AlertTriangle className="w-3 h-3 text-red-400" />
+            </div>
+            <div>
+              <div className="font-medium mb-1 text-red-400">Single Person Only</div>
+              <div className="text-sm text-muted-foreground">
+                Multiple faces detected will result in automatic flagging
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
 
       {/* Agreement */}
       <Card className="glass-card p-6">

@@ -3,9 +3,9 @@ const router = express.Router();
 const examAttempt = require('../controllers/examAttemptController');
 const auth = require('../middleware/auth');
 
-router.post('/start', examAttempt.startExam); // Removed auth for testing
-router.post('/save-answer', examAttempt.saveAnswer); // Removed auth for testing
-router.post('/submit', examAttempt.submitExam); // Removed auth for testing
-router.get('/status', examAttempt.status); // Removed auth for testing
+router.post('/start', auth, examAttempt.startExam); 
+router.post('/save-answer', auth, examAttempt.saveAnswer); 
+router.post('/submit', auth, examAttempt.submitExam); 
+router.get('/status', auth, examAttempt.status); 
 
 module.exports = router;
