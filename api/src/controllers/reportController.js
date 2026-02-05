@@ -41,10 +41,13 @@ console.log("TO:", to);
     );
 
     const [candidates] = await sequelize.query(
-      `SELECT COUNT(DISTINCT a.user_id) as totalCandidates
-       FROM exam_attempts a
-       JOIN exams e ON e.id = a.exam_id
-       WHERE e.start_time BETWEEN ? AND ?`,
+  `SELECT COUNT(DISTINCT a.user_id) as totalCandidates
+   FROM exam_attempts a
+   JOIN users u ON u.id = a.user_id
+   JOIN exams e ON e.id = a.exam_id
+   WHERE u.role_id = 3
+     AND e.start_time BETWEEN ? AND ?`,
+
       { replacements: [from, to], type: QueryTypes.SELECT }
     );
 
@@ -82,8 +85,11 @@ WHERE e.start_time BETWEEN ? AND ?`,
 const [prevCandidates] = await sequelize.query(
   `SELECT COUNT(DISTINCT a.user_id) as totalCandidates
    FROM exam_attempts a
+   JOIN users u ON u.id = a.user_id
    JOIN exams e ON e.id = a.exam_id
-   WHERE e.start_time BETWEEN ? AND ?`,
+   WHERE u.role_id = 3
+     AND e.start_time BETWEEN ? AND ?`,
+
   { replacements: [prevFrom, prevTo], type: QueryTypes.SELECT }
 );
 
@@ -137,11 +143,14 @@ exports.getExamReports = async (req, res, next) => {
         e.exam_name AS name,
         e.start_time AS date,
 
-        (SELECT COUNT(DISTINCT a.user_id)
-         FROM exam_attempts a
-         JOIN exams ex ON ex.id = a.exam_id
-         WHERE a.exam_id = e.id
-           AND ex.start_time BETWEEN ? AND ?) AS candidates,
+      (SELECT COUNT(DISTINCT a.user_id)
+ FROM exam_attempts a
+ JOIN users u ON u.id = a.user_id
+ JOIN exams ex ON ex.id = a.exam_id
+ WHERE a.exam_id = e.id
+   AND u.role_id = 3
+   AND ex.start_time BETWEEN ? AND ?) AS candidates,
+
 
         (SELECT ROUND(AVG(r.percentage), 1)
  FROM results r
@@ -353,41 +362,66 @@ exports.getExamCandidates = async (req, res, next) => {
 
     const rows = await sequelize.query(
       `
-  SELECT 
-    u.id AS userId,
-    u.name,
-    u.email,
+      SELECT 
+        u.id AS userId,
+        u.name,
+        u.email,
 
-    MAX(r.percentage) AS score,
+        ROUND(MAX(r.percentage), 1) AS score,
 
-    CASE 
-      WHEN MAX(r.percentage) >= 40 THEN 'PASS'
-      ELSE 'FAIL'
-    END AS result,
+        CASE 
+          WHEN MAX(r.percentage) >= 40 THEN 'PASS'
+          ELSE 'FAIL'
+        END AS result,
 
-    COUNT(DISTINCT v.id) AS violations
+        COUNT(DISTINCT v.id) AS violations,
 
-  FROM exam_attempts a
-  JOIN users u ON u.id = a.user_id
-  LEFT JOIN results r ON r.exam_id = a.exam_id AND r.user_id = u.id
-  LEFT JOIN violation_logs v ON v.exam_id = a.exam_id AND v.user_id = u.id
+        ROUND(AVG(
+          TIMESTAMPDIFF(
+            MINUTE,
+            ea.started_at,
+            ea.ended_at
+          )
+        ), 1) AS avgTimeMinutes,
 
-  WHERE a.exam_id = ?
+        CASE
+          WHEN COUNT(DISTINCT v.id) >= 3 THEN 'HIGH'
+          WHEN COUNT(DISTINCT v.id) = 2 THEN 'MEDIUM'
+          ELSE 'LOW'
+        END AS riskLevel
 
-  GROUP BY u.id
-  ORDER BY score DESC
-  `,
-  {
-    replacements: [examId],
-    type: QueryTypes.SELECT,
-  }
-);
+      FROM exam_attempts ea
+      JOIN users u 
+        ON u.id = ea.user_id
+       AND u.role_id = 3   -- ONLY STUDENTS
+
+      LEFT JOIN results r 
+        ON r.exam_id = ea.exam_id
+       AND r.user_id = u.id
+
+      LEFT JOIN violation_logs v 
+        ON v.exam_id = ea.exam_id
+       AND v.user_id = u.id
+
+      WHERE ea.exam_id = ?
+        AND ea.status = 'submitted'
+
+      GROUP BY u.id, u.name, u.email
+      ORDER BY score DESC
+      `,
+      {
+        replacements: [examId],
+        type: QueryTypes.SELECT,
+      }
+    );
 
     res.json(rows);
   } catch (err) {
     next(err);
   }
 };
+
+
 // ---------------- EXAM → CANDIDATE → ANSWERS ----------------
 
 exports.getCandidateAnswers = async (req, res, next) => {
@@ -446,17 +480,25 @@ exports.getCandidatesReport = async (req, res, next) => {
 
     const rows = await sequelize.query(
       `
-      SELECT DISTINCT
-        u.id,
-        u.name,
-        u.email,
-        COUNT(DISTINCT ea.exam_id) AS examsAttempted
-      FROM exam_attempts ea
-      JOIN users u ON u.id = ea.user_id
-      JOIN exams e ON e.id = ea.exam_id
-      WHERE e.start_time BETWEEN ? AND ?
-      GROUP BY u.id
-      ORDER BY examsAttempted DESC
+      SELECT
+  u.id,
+  u.name,
+  u.email,
+  COUNT(DISTINCT ea.exam_id) AS examsAttempted
+
+FROM exam_attempts ea
+JOIN users u 
+  ON u.id = ea.user_id
+ AND u.role_id = 3   -- 🔥 ONLY STUDENTS
+
+JOIN exams e 
+  ON e.id = ea.exam_id
+
+WHERE e.start_time BETWEEN ? AND ?
+
+GROUP BY u.id, u.name, u.email
+ORDER BY examsAttempted DESC
+
       `,
       {
         replacements: [from, to],
