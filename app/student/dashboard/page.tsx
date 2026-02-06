@@ -71,9 +71,6 @@ export default function StudentDashboard() {
     }
   }
 
-  // app/student/dashboard/page.tsx
-
-// app/student/dashboard/page.tsx
 
 useEffect(() => {
   const token = localStorage.getItem("accessToken");

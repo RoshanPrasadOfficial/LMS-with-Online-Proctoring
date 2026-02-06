@@ -92,7 +92,8 @@ const login = async (req, res, next) => {
       user: {
         id: user.id,
         email: user.email,
-        role: roleName      // Fixed: uses actual role from DB (admin or student)
+        role: roleName,
+        name: user.name      
       }
     });
   } catch (err) {
