@@ -35,12 +35,12 @@ export default function StudentDashboard() {
       // 1. Check if we are using a mock token
       if (token.startsWith("mock-token")) {
         const mockExams: Exam[] = [
-          { 
-            id: 101, 
-            exam_name: "Mock Logic Test (Local)", 
-            status: "published", 
-            start_time: new Date().toISOString(), 
-            duration: 60 
+          {
+            id: 101,
+            exam_name: "Mock Logic Test (Local)",
+            status: "published",
+            start_time: new Date().toISOString(),
+            duration: 60
           }
         ]
         setUpcomingExams(mockExams)
@@ -49,7 +49,7 @@ export default function StudentDashboard() {
       }
 
       // 2. Otherwise, proceed with real API call
-      const response = await fetch('http://localhost:5000/api/exams', {
+      const response = await fetch('http://127.0.0.1:5000/api/exams', {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -65,39 +65,39 @@ export default function StudentDashboard() {
       }
     } catch (error) {
       console.error("Fetch error:", error)
-      setUpcomingExams([]) 
+      setUpcomingExams([])
     } finally {
       setLoading(false)
     }
   }
 
 
-useEffect(() => {
-  const token = localStorage.getItem("accessToken");
-  const storedUser = localStorage.getItem("currentUser");
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    const storedUser = localStorage.getItem("currentUser");
 
-  if (!token || !storedUser) {
-    router.push("/auth/login");
-    return;
-  }
-
-  try {
-    const parsedUser = JSON.parse(storedUser);
-
-    // Ensure the user actually has the "student" role
-    if (parsedUser.role !== "student") {
+    if (!token || !storedUser) {
       router.push("/auth/login");
       return;
     }
 
-    setUser(parsedUser);
-    fetchPublishedExams(token);
-    setLoading(false); // Make sure to stop the loading spinner
-  } catch (error) {
-    console.error("Auth error:", error);
-    router.push("/auth/login");
-  }
-}, [router]);
+    try {
+      const parsedUser = JSON.parse(storedUser);
+
+      // Ensure the user actually has the "student" role
+      if (parsedUser.role !== "student") {
+        router.push("/auth/login");
+        return;
+      }
+
+      setUser(parsedUser);
+      fetchPublishedExams(token);
+      setLoading(false); // Make sure to stop the loading spinner
+    } catch (error) {
+      console.error("Auth error:", error);
+      router.push("/auth/login");
+    }
+  }, [router]);
 
   const completedExams = [
     { id: 1, title: "Data Structures Final", score: 85, maxScore: 100, status: "passed", date: "2025-01-15" },
@@ -207,11 +207,10 @@ useEffect(() => {
                   <div className="text-xs text-muted-foreground">{Math.round((exam.score / exam.maxScore) * 100)}%</div>
                 </div>
 
-                <div className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  exam.status === "passed"
+                <div className={`px-3 py-1 rounded-full text-xs font-medium ${exam.status === "passed"
                     ? "bg-green-400/20 text-green-400"
                     : "bg-red-400/20 text-red-400"
-                }`}>
+                  }`}>
                   {exam.status === "passed" ? "Passed" : "Failed"}
                 </div>
 

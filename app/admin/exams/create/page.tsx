@@ -33,7 +33,7 @@ export default function CreateExamPage() {
         // 1. Get the token from storage
     const token = localStorage.getItem('accessToken');
 
-      const response = await fetch('http://localhost:5000/api/exams', { // Adjust URL to your backend port
+      const response = await fetch('http://127.0.0.1:5000/api/exams', { // Adjust URL to your backend port
         method: 'POST',
         headers: { 
         'Content-Type': 'application/json',

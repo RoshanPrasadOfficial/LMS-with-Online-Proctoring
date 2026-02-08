@@ -43,7 +43,7 @@ export default function QuestionsPage() {
         }));
 
         const token = localStorage.getItem('accessToken');
-        const res = await fetch('http://localhost:5000/api/questions/import', {
+        const res = await fetch('http://127.0.0.1:5000/api/questions/import', {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
@@ -97,7 +97,7 @@ export default function QuestionsPage() {
     const fetchAllQuestions = async () => {
       try {
         const token = localStorage.getItem('accessToken')
-        const response = await fetch("http://localhost:5000/api/questions", {
+        const response = await fetch("http://127.0.0.1:5000/api/questions", {
           headers: { 'Authorization': `Bearer ${token}` }
         })
         const data = await response.json()
@@ -115,7 +115,7 @@ const handleSaveQuestion = async () => {
 
   try {
     const token = localStorage.getItem('accessToken');
-    const response = await fetch("http://localhost:5000/api/questions", {
+    const response = await fetch("http://127.0.0.1:5000/api/questions", {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
@@ -149,7 +149,7 @@ const handleSaveQuestion = async () => {
 
     try {
       const token = localStorage.getItem('accessToken')
-      const response = await fetch(`http://localhost:5000/api/questions/${id}`, {
+      const response = await fetch(`http://127.0.0.1:5000/api/questions/${id}`, {
         method: "DELETE",
         headers: { 'Authorization': `Bearer ${token}` }
       })

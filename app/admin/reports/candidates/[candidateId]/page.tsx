@@ -12,17 +12,17 @@ export default function CandidateExamsPage() {
 
   useEffect(() => {
     fetch(
-      `http://localhost:5000/api/reports/candidates/${candidateId}/exams`
+      `http://127.0.0.1:5000/api/reports/candidates/${candidateId}/exams`
     )
       .then(res => res.json())
       .then(data => {
-  if (Array.isArray(data)) {
-    setExams(data)
-  } else {
-    setExams([])
-    console.error("Expected array, got:", data)
-  }
-})
+        if (Array.isArray(data)) {
+          setExams(data)
+        } else {
+          setExams([])
+          console.error("Expected array, got:", data)
+        }
+      })
 
   }, [candidateId])
 
@@ -51,7 +51,7 @@ export default function CandidateExamsPage() {
             </tr>
           </thead>
           <tbody>
-           {Array.isArray(exams) && exams.map(exam => (
+            {Array.isArray(exams) && exams.map(exam => (
 
               <tr key={exam.examId} className="border-b border-border/50">
                 <td className="p-3 font-medium">{exam.examName}</td>
@@ -61,11 +61,10 @@ export default function CandidateExamsPage() {
                 <td className="p-3 text-center">{exam.score}%</td>
                 <td className="p-3 text-center">
                   <span
-                    className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      exam.result === "PASS"
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${exam.result === "PASS"
                         ? "bg-green-400/20 text-green-400"
                         : "bg-red-400/20 text-red-400"
-                    }`}
+                      }`}
                   >
                     {exam.result}
                   </span>

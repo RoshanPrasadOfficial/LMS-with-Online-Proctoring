@@ -42,7 +42,7 @@ export default function ExamQuestionPanel() {
   const fetchQuestions = async () => {
     try {
       const token = localStorage.getItem('accessToken')
-      const res = await fetch(`http://localhost:5000/api/exams/${id}/questions`, {
+      const res = await fetch(`http://127.0.0.1:5000/api/exams/${id}/questions`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const data = await res.json()
@@ -64,7 +64,7 @@ export default function ExamQuestionPanel() {
     if (!confirm("Delete this question?")) return;
     try {
       const token = localStorage.getItem('accessToken');
-      await fetch(`http://localhost:5000/api/questions/${qId}`, {
+      await fetch(`http://127.0.0.1:5000/api/questions/${qId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -78,7 +78,7 @@ export default function ExamQuestionPanel() {
     try {
       const token = localStorage.getItem('accessToken');
       const { id: _, ...rest } = q; // Remove ID to create a new record
-      const res = await fetch(`http://localhost:5000/api/exams/${id}/questions`, {
+      const res = await fetch(`http://127.0.0.1:5000/api/exams/${id}/questions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ ...rest, statement: `${rest.statement} (Copy)` })
@@ -98,9 +98,9 @@ export default function ExamQuestionPanel() {
     try {
       const token = localStorage.getItem('accessToken');
       const isUpdate = !!newQuestion.id;
-      const url = isUpdate 
-        ? `http://localhost:5000/api/questions/${newQuestion.id}`
-        : `http://localhost:5000/api/exams/${id}/questions`;
+      const url = isUpdate
+        ? `http://127.0.0.1:5000/api/questions/${newQuestion.id}`
+        : `http://127.0.0.1:5000/api/exams/${id}/questions`;
 
       const response = await fetch(url, {
         method: isUpdate ? 'PUT' : 'POST',
@@ -141,7 +141,7 @@ export default function ExamQuestionPanel() {
         const wb = XLSX.read(bstr, { type: 'binary' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const data = XLSX.utils.sheet_to_json(ws);
-        
+
         const formatted = data.map((q: any) => ({
           statement: q.Question || q.statement,
           type: (q.Type || q.type || 'mcq').toLowerCase(),
@@ -153,7 +153,7 @@ export default function ExamQuestionPanel() {
         }));
 
         const token = localStorage.getItem('accessToken');
-        const res = await fetch('http://localhost:5000/api/questions/import', {
+        const res = await fetch('http://127.0.0.1:5000/api/questions/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ questions: formatted })
@@ -175,7 +175,7 @@ export default function ExamQuestionPanel() {
     setShowBankModal(true);
     try {
       const token = localStorage.getItem('accessToken');
-      const res = await fetch(`http://localhost:5000/api/questions`, {
+      const res = await fetch(`http://127.0.0.1:5000/api/questions`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -190,8 +190,8 @@ export default function ExamQuestionPanel() {
   const handleAddFromBank = async () => {
     try {
       const token = localStorage.getItem('accessToken');
-      await Promise.all(selectedBankIds.map(qId => 
-        fetch(`http://localhost:5000/api/questions/${qId}`, {
+      await Promise.all(selectedBankIds.map(qId =>
+        fetch(`http://127.0.0.1:5000/api/questions/${qId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ exam_id: id })
@@ -215,62 +215,62 @@ export default function ExamQuestionPanel() {
         <div className="flex gap-3">
 
           {/* Hidden Input */}
-  <input type="file" ref={fileInputRef} onChange={handleExcelImport} className="hidden" accept=".xlsx, .xls, .csv" />
+          <input type="file" ref={fileInputRef} onChange={handleExcelImport} className="hidden" accept=".xlsx, .xls, .csv" />
 
-  <Button variant="outline" className="bg-transparent border-primary/50 text-primary" onClick={() => fileInputRef.current?.click()}>
-    <Upload className="w-4 h-4 mr-2" /> Import Excel
-  </Button>
+          <Button variant="outline" className="bg-transparent border-primary/50 text-primary" onClick={() => fileInputRef.current?.click()}>
+            <Upload className="w-4 h-4 mr-2" /> Import Excel
+          </Button>
 
-  <Button variant="outline" className="bg-transparent border-accent/50 text-accent hover:bg-accent/10" onClick={openBankModal}>
-    <Database className="w-4 h-4 mr-2" /> Add from Bank
-  </Button>
+          <Button variant="outline" className="bg-transparent border-accent/50 text-accent hover:bg-accent/10" onClick={openBankModal}>
+            <Database className="w-4 h-4 mr-2" /> Add from Bank
+          </Button>
 
-  <Button className="neon-glow" onClick={() => {
-    setNewQuestion({ type: 'mcq', statement: '', marks: 1, difficulty: 'medium', choices: ['', ''], correct_answer: 0 });
-    setShowAddModal(true);
-  }}>
-    <Plus className="w-4 h-4 mr-2" /> Add New
-  </Button>
+          <Button className="neon-glow" onClick={() => {
+            setNewQuestion({ type: 'mcq', statement: '', marks: 1, difficulty: 'medium', choices: ['', ''], correct_answer: 0 });
+            setShowAddModal(true);
+          }}>
+            <Plus className="w-4 h-4 mr-2" /> Add New
+          </Button>
         </div>
       </div>
       {showBankModal && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-    <Card className="glass-card w-full max-w-3xl p-6 max-h-[80vh] flex flex-col">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">Select from Question Bank</h2>
-        <Button variant="ghost" size="icon" onClick={() => setShowBankModal(false)}><X className="w-5 h-5" /></Button>
-      </div>
-      
-      <div className="flex-1 overflow-y-auto space-y-2 mb-6">
-        {bankQuestions.map(q => (
-          <div 
-            key={q.id} 
-            onClick={() => {
-              if (selectedBankIds.includes(q.id!)) {
-                setSelectedBankIds(selectedBankIds.filter(i => i !== q.id));
-              } else {
-                setSelectedBankIds([...selectedBankIds, q.id!]);
-              }
-            }}
-            className={`p-4 rounded-lg border cursor-pointer transition-all ${selectedBankIds.includes(q.id!) ? 'border-primary bg-primary/10' : 'bg-muted/20 border-transparent'}`}
-          >
-            <div className="flex justify-between items-center">
-              <span className="font-medium">{q.statement}</span>
-              {selectedBankIds.includes(q.id!) && <CheckCircle className="w-5 h-5 text-primary" />}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <Card className="glass-card w-full max-w-3xl p-6 max-h-[80vh] flex flex-col">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold">Select from Question Bank</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowBankModal(false)}><X className="w-5 h-5" /></Button>
             </div>
-          </div>
-        ))}
-      </div>
 
-      <div className="flex gap-3">
-        <Button variant="outline" className="flex-1" onClick={() => setShowBankModal(false)}>Cancel</Button>
-        <Button className="flex-1 neon-glow" onClick={handleAddFromBank} disabled={selectedBankIds.length === 0}>
-          Add Selected ({selectedBankIds.length})
-        </Button>
-      </div>
-    </Card>
-  </div>
-)}
+            <div className="flex-1 overflow-y-auto space-y-2 mb-6">
+              {bankQuestions.map(q => (
+                <div
+                  key={q.id}
+                  onClick={() => {
+                    if (selectedBankIds.includes(q.id!)) {
+                      setSelectedBankIds(selectedBankIds.filter(i => i !== q.id));
+                    } else {
+                      setSelectedBankIds([...selectedBankIds, q.id!]);
+                    }
+                  }}
+                  className={`p-4 rounded-lg border cursor-pointer transition-all ${selectedBankIds.includes(q.id!) ? 'border-primary bg-primary/10' : 'bg-muted/20 border-transparent'}`}
+                >
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium">{q.statement}</span>
+                    {selectedBankIds.includes(q.id!) && <CheckCircle className="w-5 h-5 text-primary" />}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setShowBankModal(false)}>Cancel</Button>
+              <Button className="flex-1 neon-glow" onClick={handleAddFromBank} disabled={selectedBankIds.length === 0}>
+                Add Selected ({selectedBankIds.length})
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
       <Card className="glass-card p-6">
         <div className="space-y-4">
           {loading ? <p>Loading...</p> : questions.map((q) => (
@@ -303,26 +303,26 @@ export default function ExamQuestionPanel() {
               <Button variant="ghost" size="icon" onClick={() => setShowAddModal(false)}><X className="w-5 h-5" /></Button>
             </div>
             <div className="space-y-4">
-              <textarea 
+              <textarea
                 className="w-full bg-muted/50 border rounded-md p-3 min-h-24 focus:ring-2 focus:ring-primary outline-none"
                 placeholder="Question Statement"
                 value={newQuestion.statement}
-                onChange={(e) => setNewQuestion({...newQuestion, statement: e.target.value})}
+                onChange={(e) => setNewQuestion({ ...newQuestion, statement: e.target.value })}
               />
               <div className="grid grid-cols-2 gap-4">
-                <select className="bg-muted/50 border rounded-md p-2" value={newQuestion.type} onChange={(e) => setNewQuestion({...newQuestion, type: e.target.value})}>
+                <select className="bg-muted/50 border rounded-md p-2" value={newQuestion.type} onChange={(e) => setNewQuestion({ ...newQuestion, type: e.target.value })}>
                   <option value="mcq">MCQ</option>
                   <option value="subjective">Subjective</option>
                   <option value="coding">Coding</option>
                 </select>
-                <Input type="number" value={newQuestion.marks} onChange={(e) => setNewQuestion({...newQuestion, marks: parseInt(e.target.value)})} />
+                <Input type="number" value={newQuestion.marks} onChange={(e) => setNewQuestion({ ...newQuestion, marks: parseInt(e.target.value) })} />
               </div>
 
               {newQuestion.type === 'mcq' && Array.isArray(newQuestion.choices) && (
                 <div className="space-y-2">
                   {newQuestion.choices.map((choice, idx) => (
                     <div key={idx} className="flex gap-2 items-center">
-                      <input type="radio" checked={newQuestion.correct_answer === idx} onChange={() => setNewQuestion({...newQuestion, correct_answer: idx})} />
+                      <input type="radio" checked={newQuestion.correct_answer === idx} onChange={() => setNewQuestion({ ...newQuestion, correct_answer: idx })} />
                       <Input value={choice} onChange={(e) => updateChoice(idx, e.target.value)} />
                     </div>
                   ))}

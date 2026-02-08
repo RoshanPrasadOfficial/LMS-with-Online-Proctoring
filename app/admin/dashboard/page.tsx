@@ -42,7 +42,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     const { start, end } = getDateRange(range)
 
-    fetch(`http://localhost:5000/api/reports/summary?start=${start}&end=${end}`)
+    fetch(`http://127.0.0.1:5000/api/reports/summary?start=${start}&end=${end}`)
       .then((res) => res.json())
       .then((data) => setSummary(data))
       .catch((err) => console.error(err))

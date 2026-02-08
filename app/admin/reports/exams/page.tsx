@@ -21,7 +21,7 @@ export default function ExamsReportPage() {
         const endDate = end.toISOString().split("T")[0]
 
         const res = await fetch(
-          `http://localhost:5000/api/reports/exams?start=${startDate}&end=${endDate}`
+          `http://127.0.0.1:5000/api/reports/exams?start=${startDate}&end=${endDate}`
         )
 
         const data = await res.json()
@@ -116,7 +116,7 @@ export default function ExamsReportPage() {
                         variant="ghost"
                         onClick={() =>
                           window.open(
-                            `http://localhost:5000/api/reports/export/exam/${exam.id}`
+                            `http://127.0.0.1:5000/api/reports/export/exam/${exam.id}`
                           )
                         }
                       >

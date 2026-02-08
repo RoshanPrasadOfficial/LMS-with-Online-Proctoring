@@ -11,7 +11,7 @@ export default function ExamInstructionsPage({ params }: { params: Promise<{ id:
   const resolvedParams = use(params) // Resolve params
   const examId = resolvedParams.id
   const router = useRouter()
-  const BASE_URL = "http://localhost:5000/api"
+  const BASE_URL = "http://127.0.0.1:5000/api"
 
   const [exam, setExam] = useState<any>(null)
   const [examData, setExamData] = useState<any>(null)

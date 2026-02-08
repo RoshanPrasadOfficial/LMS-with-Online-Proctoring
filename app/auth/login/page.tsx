@@ -19,44 +19,44 @@ export default function LoginPage() {
   const [role, setRole] = useState<"admin" | "student">("student")
   const [error, setError] = useState("")
 
-const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
-  e.preventDefault()
-  setError("")
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setError("")
 
-  try {
-    const res = await fetch("http://localhost:5000/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    })
+    try {
+      const res = await fetch("http://127.0.0.1:5000/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
 
-    const data = await res.json()
+      const data = await res.json()
 
-    if (res.ok) {
-      // 1. Save Tokens
-      localStorage.setItem("accessToken", data.accessToken)
-      localStorage.setItem("refreshToken", data.refreshToken)
+      if (res.ok) {
+        // 1. Save Tokens
+        localStorage.setItem("accessToken", data.accessToken)
+        localStorage.setItem("refreshToken", data.refreshToken)
 
-      // 2. Save User (using backend data)
-      
-      // We use 'currentUser' as our standard key
-      localStorage.setItem("currentUser", JSON.stringify(data.user))
+        // 2. Save User (using backend data)
 
-      // 3. Redirect based on the role the BACKEND returned
-      const roleFromServer = data.user.role.toLowerCase()
-      if (roleFromServer === "admin") {
-        router.push("/admin/dashboard")
+        // We use 'currentUser' as our standard key
+        localStorage.setItem("currentUser", JSON.stringify(data.user))
+
+        // 3. Redirect based on the role the BACKEND returned
+        const roleFromServer = data.user.role.toLowerCase()
+        if (roleFromServer === "admin") {
+          router.push("/admin/dashboard")
+        } else {
+          router.push("/student/dashboard")
+        }
       } else {
-        router.push("/student/dashboard")
+        setError(data.error || "Login failed")
       }
-    } else {
-      setError(data.error || "Login failed")
+    } catch (err) {
+      console.error("Connection failed:", err)
+      setError("Could not connect to the server.")
     }
-  } catch (err) {
-    console.error("Connection failed:", err)
-    setError("Could not connect to the server.")
   }
-}
   return (
     <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
       {/* Background */}

@@ -12,7 +12,7 @@ import {
 import Image from "next/image"
 import FaceMonitor from "@/components/FaceMonitor"
 
-const BASE_URL = "http://localhost:5000/api"
+const BASE_URL = "http://127.0.0.1:5000/api"
 
 export default function LiveExamPage() {
   const params = useParams()

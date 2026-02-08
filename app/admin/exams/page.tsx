@@ -59,7 +59,7 @@ export default function ExamsPage() {
           return;
         }
 
-        const response = await fetch('http://localhost:5000/api/exams', {
+        const response = await fetch('http://127.0.0.1:5000/api/exams', {
           headers: {
             'Authorization': `Bearer ${token}`
           }
@@ -84,7 +84,7 @@ const handleDelete = async (id: number) => {
     
     try {
       const token = localStorage.getItem('accessToken');
-      const response = await fetch(`http://localhost:5000/api/exams/${id}`, {
+      const response = await fetch(`http://127.0.0.1:5000/api/exams/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -103,7 +103,7 @@ const handleDelete = async (id: number) => {
     try {
       const examLink = `${window.location.origin}/take-exam/${exam.id}`;
       const token = localStorage.getItem('accessToken');
-      const response = await fetch('http://localhost:5000/api/exams', {
+      const response = await fetch('http://127.0.0.1:5000/api/exams', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -138,7 +138,7 @@ const handleDelete = async (id: number) => {
   // If already published, you might use the general updateExam (PUT) to set it back to draft
   // But to publish, we use your specific POST route
   const isPublishing = exam.status !== "published";
-  const url = `http://localhost:5000/api/exams/${exam.id}${isPublishing ? '/publish' : ''}`;
+  const url = `http://127.0.0.1:5000/api/exams/${exam.id}${isPublishing ? '/publish' : ''}`;
   const method = isPublishing ? 'POST' : 'PUT';
 
   try {

@@ -40,7 +40,7 @@ export default function RegisterPage() {
 
     try {
       // 2. The Real Backend API call to your Centralized DB
-      const response = await fetch("http://localhost:5000/api/auth/register", {
+      const response = await fetch("http://127.0.0.1:5000/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
