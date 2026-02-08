@@ -187,34 +187,19 @@ CREATE INDEX idx_proctor_exam ON proctoring_logs(exam_id);
 -- Roles are seeded at the beginning of the file.
 -- INSERT INTO roles (name) VALUES ('Admin'), ('Examiner'), ('Student');
 
--- Table to save data from login page (name, email, password)
--- Table to save generic login history (LoginData model)
-CREATE TABLE login_data (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-  email VARCHAR(255) NOT NULL,
-  role VARCHAR(64) NOT NULL,
+-- Table to log login details (Consolidated)
+CREATE TABLE login_details (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  username VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  role VARCHAR(64),
+  accessToken TEXT,
+  status ENUM('0', '1') DEFAULT '1',
   login_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  status VARCHAR(64) DEFAULT 'success',
-  ip_address VARCHAR(64),
-  user_agent VARCHAR(255)
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  modified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Table to save student login data
-CREATE TABLE student_login_data (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-  name VARCHAR(255),
-  email VARCHAR(255) NOT NULL,
-  password VARCHAR(255) NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+SELECT * FROM login_details;
 
--- Table to save admin login data
-CREATE TABLE admin_login_data (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-  name VARCHAR(255),
-  email VARCHAR(255) NOT NULL,
-  password VARCHAR(255) NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-SELECT * FROM student_login_data;
-SELECT * FROM admin_login_data;

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Connection Test</title>
+</head>
+<body>
+    <h1>Testing Backend Connection</h1>
+    <button onclick="testConnection()">Test Connection</button>
+    <pre id="result"></pre>
+
+    <script>
+        async function testConnection() {
+            const resultEl = document.getElementById('result');
+            resultEl.textContent = 'Testing...';
+            
+            try {
+                // Test 1: Health endpoint
+                const healthRes = await fetch('http://localhost:5000/health');
+                const healthData = await healthRes.json();
+                resultEl.textContent = 'Health Check: ' + JSON.stringify(healthData, null, 2);
+                
+                // Test 2: Login endpoint
+                const loginRes = await fetch('http://localhost:5000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'test@test.com', password: 'test' })
+                });
+                const loginData = await loginRes.json();
+                resultEl.textContent += '\n\nLogin Test: ' + JSON.stringify(loginData, null, 2);
+            } catch (err) {
+                resultEl.textContent = 'Error: ' + err.message + '\n\n' + err.stack;
+            }
+        }
+    </script>
+</body>
+</html>

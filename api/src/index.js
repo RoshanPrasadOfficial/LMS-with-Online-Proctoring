@@ -31,6 +31,7 @@ app.use(
         "script-src": ["'self'", "'unsafe-eval'"], // Allows Next.js dev tools
       },
     },
+    crossOriginResourcePolicy: false,
   })
 );
 app.use(cors({
