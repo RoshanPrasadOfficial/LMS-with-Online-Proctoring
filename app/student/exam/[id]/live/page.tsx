@@ -91,7 +91,10 @@ export default function LiveExamPage() {
           }
         } else {
           setAttemptId(statusData.attempt_id)
-          setTimeLeft(examData.duration)
+          const startTime = new Date(statusData.started_at).getTime()
+          const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000)
+          const remaining = Math.max(0, examData.duration - elapsedSeconds)
+          setTimeLeft(remaining)
         }
 
         setLoading(false)
@@ -109,6 +112,8 @@ export default function LiveExamPage() {
 
   // ------------------ Timer ------------------
   useEffect(() => {
+    if (loading) return
+
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 0) {
@@ -120,13 +125,13 @@ export default function LiveExamPage() {
       })
     }, 1000)
     return () => clearInterval(timer)
-  }, [])
+  }, [loading])
 
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600)
     const minutes = Math.floor((seconds % 3600) / 60)
     const secs = seconds % 60
-    return `${hours.toString().padStart(2,"0")}:${minutes.toString().padStart(2,"0")}:${secs.toString().padStart(2,"0")}`
+    return `${hours}hr ${minutes.toString().padStart(2, "0")}m ${secs.toString().padStart(2, "0")}s`
   }
 
   // ------------------ AI / Cheating Monitoring ------------------
@@ -229,28 +234,28 @@ export default function LiveExamPage() {
       } catch (err) { console.error(err) }
     }
     localStorage.removeItem(`exam_progress_${examId}`)
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => { })
     const canvas = document.createElement("canvas")
     canvas.width = 800
     canvas.height = 450
     const ctx = canvas.getContext("2d")
     if (ctx) {
       ctx.fillStyle = "#0f0f0f"
-      ctx.fillRect(0,0,canvas.width,canvas.height)
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = "#ffffff"
       ctx.font = "bold 28px Arial"
-      ctx.fillText("Codevocado Exam Submission",40,60)
+      ctx.fillText("Codevocado Exam Submission", 40, 60)
       ctx.font = "16px Arial"
       ctx.fillStyle = "#9ca3af"
-      ctx.fillText(`Student: ${user.name} (${user.id})`,40,100)
-      ctx.fillText(`Exam: ${examInfo?.exam_name}`,40,130)
-      ctx.fillText(`Answered: ${answeredCount}/${questions.length}`,40,160)
-      ctx.fillText(`Marked for Review: ${marked.size}`,40,190)
+      ctx.fillText(`Student: ${user.name} (${user.id})`, 40, 100)
+      ctx.fillText(`Exam: ${examInfo?.exam_name}`, 40, 130)
+      ctx.fillText(`Answered: ${answeredCount}/${questions.length}`, 40, 160)
+      ctx.fillText(`Marked for Review: ${marked.size}`, 40, 190)
       const used = (exam?.duration || 0) - timeLeft
-      const h = Math.floor(used/3600), m=Math.floor((used%3600)/60), s=used%60
-      ctx.fillText(`Time Used: ${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`,40,220)
-      ctx.strokeStyle="#374151"
-      ctx.strokeRect(30,30,canvas.width-60,canvas.height-60)
+      const h = Math.floor(used / 3600), m = Math.floor((used % 3600) / 60), s = used % 60
+      ctx.fillText(`Time Used: ${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`, 40, 220)
+      ctx.strokeStyle = "#374151"
+      ctx.strokeRect(30, 30, canvas.width - 60, canvas.height - 60)
     }
     setImageUrl(canvas.toDataURL("image/png"))
     setShowSubmitModal(false)
@@ -278,17 +283,17 @@ export default function LiveExamPage() {
 
   const currentQ = questions[currentQuestion]
   // Inside LiveExamPage component, before the return
-const hasViolation = violations > 0;
+  const hasViolation = faceStatus.type !== 'ok' || aiStatus === 'warning';
   if (!currentQ) {
-  return (
-    <div className="h-screen flex items-center justify-center bg-background">
-      <div className="text-center space-y-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mx-auto"></div>
-        <p className="text-muted-foreground font-medium">Loading exam questions...</p>
+    return (
+      <div className="h-screen flex items-center justify-center bg-background">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mx-auto"></div>
+          <p className="text-muted-foreground font-medium">Loading exam questions...</p>
+        </div>
       </div>
-    </div>
-  )
-}
+    )
+  }
 
   return (
     <div className="h-screen flex flex-col bg-background">
@@ -306,9 +311,8 @@ const hasViolation = violations > 0;
             {/* AI Status Indicators */}
             <div className="flex items-center gap-3">
               <div
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg ${
-                  faceStatus.type === 'ok' ? "bg-green-400/20" : "bg-red-400/20"
-                }`}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg ${faceStatus.type === 'ok' ? "bg-green-400/20" : "bg-red-400/20"
+                  }`}
               >
                 <Camera className={`w-4 h-4 ${faceStatus.type === 'ok' ? "text-green-400" : "text-red-400"}`} />
                 <span className={`text-xs font-medium ${faceStatus.type === 'ok' ? "text-green-400" : "text-red-400"}`}>
@@ -323,9 +327,9 @@ const hasViolation = violations > 0;
                 </div>
               )}
 
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/20">
-                <Shield className="w-4 h-4 text-primary" />
-                <span className="text-xs font-medium text-primary">AI Monitoring</span>
+              <div className={`flex items-center gap-2 px-3 py-2 rounded-lg ${faceStatus.type !== 'ok' ? 'bg-red-500/20 animate-pulse' : 'bg-primary/20'}`}>
+                <Shield className={`w-4 h-4 ${faceStatus.type !== 'ok' ? 'text-red-400' : 'text-primary'}`} />
+                <span className={`text-xs font-medium ${faceStatus.type !== 'ok' ? 'text-red-400' : 'text-primary'}`}>AI Monitoring</span>
               </div>
             </div>
 
@@ -419,14 +423,24 @@ const hasViolation = violations > 0;
                 )}
               </div>
 
-              <Button
-                onClick={() => setCurrentQuestion(Math.min(questions.length - 1, currentQuestion + 1))}
-                disabled={currentQuestion === questions.length - 1}
-                className="neon-glow"
-              >
-                Next
-                <ChevronRight className="w-4 h-4 ml-2" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  onClick={clearResponse}
+                  disabled={!answers[currentQuestion]}
+                  className="text-muted-foreground hover:text-red-400 transition-colors"
+                >
+                  Clear Response
+                </Button>
+                <Button
+                  onClick={() => setCurrentQuestion(Math.min(questions.length - 1, currentQuestion + 1))}
+                  disabled={currentQuestion === questions.length - 1}
+                  className="neon-glow"
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4 ml-2" />
+                </Button>
+              </div>
             </div>
           </Card>
         </div>
@@ -439,13 +453,12 @@ const hasViolation = violations > 0;
               <button
                 key={i}
                 onClick={() => setCurrentQuestion(i)}
-                className={`aspect-square rounded-lg font-medium text-sm transition-all ${
-                  currentQuestion === i
-                    ? "bg-primary text-primary-foreground neon-glow"
-                    : answers[i]
-                      ? "bg-green-400/20 text-green-400 hover:bg-green-400/30"
-                      : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
-                } ${flagged.has(i) ? "ring-2 ring-yellow-400" : ""}`}
+                className={`aspect-square rounded-lg font-medium text-sm transition-all ${currentQuestion === i
+                  ? "bg-primary text-primary-foreground neon-glow"
+                  : answers[i]
+                    ? "bg-green-400/20 text-green-400 hover:bg-green-400/30"
+                    : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                  } ${flagged.has(i) ? "ring-2 ring-yellow-400" : ""}`}
               >
                 {i + 1}
               </button>
@@ -467,6 +480,14 @@ const hasViolation = violations > 0;
               <span className="text-muted-foreground">Remaining</span>
               <span className="font-medium">{questions.length - Object.keys(answers).length}</span>
             </div>
+          </div>
+          <div className="mt-auto pt-4">
+            <FaceMonitor
+              examId={examId}
+              userId={user.id}
+              onViolation={handleViolation}
+              onStatusChange={setFaceStatus}
+            />
           </div>
         </div>
       </div>

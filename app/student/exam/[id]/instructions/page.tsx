@@ -150,10 +150,16 @@ export default function ExamInstructionsPage({ params }: { params: Promise<{ id:
               <div className="w-2 h-2 rounded-full bg-primary" />
             </div>
             <div>
-               {/* DYNAMIC DURATION */}
-               <div className="font-medium mb-1">Duration: {examData?.duration ? Math.floor(examData.duration / 60) : "--"} minutes</div>
-               <div className="text-sm text-muted-foreground">The exam will auto-submit when time expires</div>
-             </div>
+              {/* DYNAMIC DURATION */}
+              <div className="font-medium mb-1">
+                Duration: {examData?.duration ? (() => {
+                  const h = Math.floor(examData.duration / 3600);
+                  const m = Math.floor((examData.duration % 3600) / 60);
+                  return `${h > 0 ? `${h}hr ` : ""}${m}mins`;
+                })() : "--"}
+              </div>
+              <div className="text-sm text-muted-foreground">The exam will auto-submit when time expires</div>
+            </div>
           </div>
 
           <div className="flex items-start gap-3">

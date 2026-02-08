@@ -72,7 +72,7 @@ async function seed() {
             {
                 id: 2,
                 exam_name: "Database Systems Quiz",
-                duration: 3600,
+                duration: 5400,
                 status: 'published',
                 total_marks: 50,
                 questions: [
@@ -85,7 +85,7 @@ async function seed() {
             {
                 id: 3,
                 exam_name: "Web Development Final",
-                duration: 7200,
+                duration: 5400,
                 status: 'published',
                 total_marks: 100,
                 questions: [
