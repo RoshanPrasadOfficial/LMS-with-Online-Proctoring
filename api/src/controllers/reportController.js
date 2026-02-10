@@ -1,16 +1,27 @@
+const { getAttemptState } = require('../services/attemptState.service');
 
 const { sequelize } = require("../db");
 const { QueryTypes } = require("sequelize");
 
 // Helper
 function getRange(req) {
-  const { start, end } = req.query;
+  let { start, end } = req.query;
+
+  // ✅ Default dates if missing
+  if (!start) start = "2000-01-01";
+  if (!end) end = "2100-12-31";
 
   const from = new Date(start);
-  from.setHours(0, 0, 0, 0);
-
   const to = new Date(end);
+
+  // Normalize time
+  from.setHours(0, 0, 0, 0);
   to.setHours(23, 59, 59, 999);
+
+  // ✅ Final validation
+  if (isNaN(from.getTime()) || isNaN(to.getTime())) {
+    throw new Error("Invalid date range");
+  }
 
   return { from, to };
 }
@@ -28,108 +39,76 @@ function calcChange(current, previous) {
 exports.getSummary = async (req, res, next) => {
   try {
     const { from, to } = getRange(req);
-    console.log("RANGE DEBUG");
-console.log("FROM:", from);
-console.log("TO:", to);
 
-    // ---------- CURRENT PERIOD ----------
     const [exams] = await sequelize.query(
-      `SELECT COUNT(*) as totalExams 
-       FROM exams 
+      `SELECT COUNT(*) AS totalExams
+       FROM exams
        WHERE start_time BETWEEN ? AND ?`,
       { replacements: [from, to], type: QueryTypes.SELECT }
     );
 
     const [candidates] = await sequelize.query(
-  `SELECT COUNT(DISTINCT a.user_id) as totalCandidates
-   FROM exam_attempts a
-   JOIN users u ON u.id = a.user_id
-   JOIN exams e ON e.id = a.exam_id
-   WHERE u.role_id = 3
-     AND e.start_time BETWEEN ? AND ?`,
+      `
+      SELECT COUNT(DISTINCT ea.user_id) AS totalCandidates
+      FROM exam_attempts ea
+      JOIN exams e ON e.id = ea.exam_id
+       WHERE ea.status = 'submitted'
 
+AND e.start_time BETWEEN ? AND ?
+
+      `,
       { replacements: [from, to], type: QueryTypes.SELECT }
     );
 
     const [passRate] = await sequelize.query(
-      `SELECT 
-  ROUND(
-    (SUM(r.percentage >= 40) / COUNT(*)) * 100,
-    1
-  ) AS avgPassRate
-FROM results r
-JOIN exams e ON e.id = r.exam_id
-WHERE e.start_time BETWEEN ? AND ?`,
-      { replacements: [from, to], type: QueryTypes.SELECT }
-    );
+  `
+  SELECT ROUND(
+  COUNT(DISTINCT CASE WHEN r.percentage >= 40 THEN ea.user_id END)
+  / COUNT(DISTINCT ea.user_id) * 100,
+  1
+) AS avgPassRate
+FROM exam_attempts ea
+JOIN exams e ON e.id = ea.exam_id
+LEFT JOIN results r
+  ON r.exam_id = ea.exam_id
+ AND r.user_id = ea.user_id
+WHERE ea.status = 'submitted'
+AND e.start_time BETWEEN ? AND ?
 
-    const [violations] = await sequelize.query(
-      `SELECT COUNT(*) as violations
-       FROM violation_logs v
-       JOIN exams e ON e.id = v.exam_id
-       WHERE e.start_time BETWEEN ? AND ?`,
-      { replacements: [from, to], type: QueryTypes.SELECT }
-    );
 
-    // ---------- PREVIOUS PERIOD ----------
-    const diff = to.getTime() - from.getTime();
-    const prevFrom = new Date(from.getTime() - diff);
-    const prevTo = new Date(from.getTime() - 1);
 
-    const [prevExams] = await sequelize.query(
-      `SELECT COUNT(*) as totalExams 
-       FROM exams 
-       WHERE start_time BETWEEN ? AND ?`,
-      { replacements: [prevFrom, prevTo], type: QueryTypes.SELECT }
-    );
-const [prevCandidates] = await sequelize.query(
-  `SELECT COUNT(DISTINCT a.user_id) as totalCandidates
-   FROM exam_attempts a
-   JOIN users u ON u.id = a.user_id
-   JOIN exams e ON e.id = a.exam_id
-   WHERE u.role_id = 3
-     AND e.start_time BETWEEN ? AND ?`,
-
-  { replacements: [prevFrom, prevTo], type: QueryTypes.SELECT }
+  `,
+  { replacements: [from, to], type: QueryTypes.SELECT }
 );
 
-    // ---------- % CHANGE CALCULATION ----------
-    let examsChange = "0%";
 
-    if (prevExams.totalExams > 0) {
-      const change =
-        ((exams.totalExams - prevExams.totalExams) /
-          prevExams.totalExams) *
-        100;
+    const [violations] = await sequelize.query(
+      `
+      SELECT COUNT(*) AS violations
+      FROM violation_logs v
+      JOIN exams e ON e.id = v.exam_id
+      WHERE e.start_time BETWEEN ? AND ?
+      `,
+      { replacements: [from, to], type: QueryTypes.SELECT }
+    );
 
-      examsChange = `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`;
-    }
-
-    // ---------- RESPONSE ----------
     res.json({
-  totalExams: exams.totalExams || 0,
-  totalCandidates: candidates.totalCandidates || 0,
-  avgPassRate: Number(passRate.avgPassRate || 0).toFixed(1),
-  violations: violations.violations || 0,
-
-  examsChange: calcChange(
-    exams.totalExams,
-    prevExams.totalExams
-  ),
-
-  candidatesChange: calcChange(
-    candidates.totalCandidates,
-    prevCandidates.totalCandidates
-  ),
-
-  passRateChange: "0%",       // can enhance later
-  violationsChange: "0%",     // can enhance later
-});
+      totalExams: exams.totalExams || 0,
+      totalCandidates: candidates.totalCandidates || 0,
+      avgPassRate: passRate.avgPassRate || 0,
+      violations: violations.violations || 0,
+      examsChange: "0%",
+      candidatesChange: "0%",
+      passRateChange: "0%",
+      violationsChange: "0%"
+    });
 
   } catch (err) {
     next(err);
   }
 };
+
+
 
 // ---------------- EXAM REPORTS ----------------
 exports.getExamReports = async (req, res, next) => {
@@ -138,44 +117,47 @@ exports.getExamReports = async (req, res, next) => {
 
     const rows = await sequelize.query(
       `
-      SELECT 
+      SELECT
         e.id,
         e.exam_name AS name,
         e.start_time AS date,
 
-      (SELECT COUNT(DISTINCT a.user_id)
- FROM exam_attempts a
- JOIN users u ON u.id = a.user_id
- JOIN exams ex ON ex.id = a.exam_id
- WHERE a.exam_id = e.id
-   AND u.role_id = 3
-   AND ex.start_time BETWEEN ? AND ?) AS candidates,
+        COUNT(DISTINCT ea.user_id) AS candidates,
 
+        ROUND(
+          AVG(r.percentage),
+          1
+        ) AS avgScore,
 
-        (SELECT ROUND(AVG(r.percentage), 1)
- FROM results r
- JOIN exams ex ON ex.id = r.exam_id
- WHERE r.exam_id = e.id
-   AND ex.start_time BETWEEN ? AND ?) AS avgScore,
+        ROUND(
+          COUNT(DISTINCT CASE WHEN r.percentage >= 40 THEN ea.user_id END)
+          / NULLIF(COUNT(DISTINCT ea.user_id), 0) * 100,
+          1
+        ) AS passRate,
 
-(SELECT ROUND(AVG(r.percentage >= 40) * 100, 1)
- FROM results r
- JOIN exams ex ON ex.id = r.exam_id
- WHERE r.exam_id = e.id
-   AND ex.start_time BETWEEN ? AND ?) AS passRate,
-
-        (SELECT COUNT(*)
-         FROM violation_logs v
-         JOIN exams ex ON ex.id = v.exam_id
-         WHERE v.exam_id = e.id
-           AND ex.start_time BETWEEN ? AND ?) AS violations
+        COUNT(DISTINCT v.id) AS violations
 
       FROM exams e
+LEFT JOIN exam_attempts ea
+  ON ea.exam_id = e.id
+ AND ea.status = 'submitted'
+
+
+      LEFT JOIN results r
+        ON r.exam_id = ea.exam_id
+       AND r.user_id = ea.user_id
+
+      LEFT JOIN violation_logs v
+        ON v.exam_id = e.id
+       AND v.user_id = ea.user_id
+
       WHERE e.start_time BETWEEN ? AND ?
+
+      GROUP BY e.id, e.exam_name, e.start_time
       ORDER BY e.start_time DESC
       `,
       {
-        replacements: [from, to, from, to, from, to, from, to, from, to],
+        replacements: [from, to],
         type: QueryTypes.SELECT,
       }
     );
@@ -185,6 +167,11 @@ exports.getExamReports = async (req, res, next) => {
     next(err);
   }
 };
+
+
+
+
+
 
 // ---------------- VIOLATION BREAKDOWN ----------------
 exports.getViolationBreakdown = async (req, res, next) => {
@@ -271,11 +258,17 @@ exports.getPerformanceTrends = async (req, res, next) => {
 
     const rows = await sequelize.query(
       `
-      SELECT 
-        DATE(e.start_time) as date,
-        AVG(r.percentage) as avgScore
-      FROM results r
-      JOIN exams e ON e.id = r.exam_id
+      SELECT
+        DATE(e.start_time) AS date,
+        ROUND(AVG(r.percentage), 1) AS avgScore
+      FROM exams e
+      JOIN exam_attempts ea
+  ON ea.exam_id = e.id
+ AND ea.status = 'submitted'
+
+      LEFT JOIN results r
+        ON r.exam_id = ea.exam_id
+       AND r.user_id = ea.user_id
       WHERE e.start_time BETWEEN ? AND ?
       GROUP BY DATE(e.start_time)
       ORDER BY DATE(e.start_time)
@@ -290,71 +283,8 @@ exports.getPerformanceTrends = async (req, res, next) => {
 };
 
 
-exports.getHighlights = async (req, res) => {
-  try {
-    const { from, to } = getRange(req);
 
-    // 1) Most common violation
-    const violations = await sequelize.query(`
-      SELECT v.type, COUNT(*) as count
-      FROM violation_logs v
-      JOIN exams e ON e.id = v.exam_id
-      WHERE e.start_time BETWEEN ? AND ?
-      GROUP BY v.type
-      ORDER BY count DESC
-      LIMIT 1
-    `, {
-      replacements: [from, to],
-      type: QueryTypes.SELECT
-    });
 
-    // 2) Highest pass rate exam
-    const exams = await sequelize.query(`
-      SELECT e.exam_name as name,
-      ROUND(AVG(r.percentage >= 40) * 100, 1) as passRate
-      FROM results r
-      JOIN exams e ON e.id = r.exam_id
-      WHERE e.start_time BETWEEN ? AND ?
-      GROUP BY e.id
-      ORDER BY passRate DESC
-      LIMIT 1
-    `, {
-      replacements: [from, to],
-      type: QueryTypes.SELECT
-    });
-
-    // 3) Peak exam time
-    const times = await sequelize.query(`
-      SELECT HOUR(e.start_time) as hour, COUNT(*) as total
-      FROM exams e
-      WHERE e.start_time BETWEEN ? AND ?
-      GROUP BY hour
-      ORDER BY total DESC
-      LIMIT 1
-    `, {
-      replacements: [from, to],
-      type: QueryTypes.SELECT
-    });
-
-    res.json({
-      mostCommonViolation: violations.length
-        ? { type: violations[0].type, percentage: 100 }
-        : null,
-
-      highestPassRateExam: exams.length
-        ? { name: exams[0].name, passRate: exams[0].passRate }
-        : null,
-
-      peakExamTime: times.length
-        ? { time: `${times[0].hour}:00`, label: "Most scheduled exams" }
-        : null,
-    });
-
-  } catch (err) {
-    console.error("Highlights error:", err);
-    res.status(500).json({ error: "highlights failed" });
-  }
-};
 // ---------------- EXAM → CANDIDATES ----------------
 exports.getExamCandidates = async (req, res, next) => {
   try {
@@ -362,52 +292,130 @@ exports.getExamCandidates = async (req, res, next) => {
 
     const rows = await sequelize.query(
       `
-      SELECT 
+      SELECT
         u.id AS userId,
         u.name,
         u.email,
 
-        ROUND(MAX(r.percentage), 1) AS score,
+        ea.status AS attemptState,
 
-        CASE 
-          WHEN MAX(r.percentage) >= 40 THEN 'PASS'
-          ELSE 'FAIL'
+        tq.totalQuestions,
+        COALESCE(aq.attempted, 0) AS attempted,
+        (tq.totalQuestions - COALESCE(aq.attempted, 0)) AS skipped,
+
+        -- Correct score (skipped counted as 0)
+        ROUND(
+          COALESCE(aq.totalMarksObtained, 0)
+          / NULLIF(tq.totalMarks, 0) * 100,
+          1
+        ) AS score,
+
+        -- RESULT LOGIC (PASS / PARTIAL_PASS / FAIL)
+        CASE
+          WHEN ea.status <> 'submitted' THEN 'PENDING'
+          WHEN
+            ROUND(
+              COALESCE(aq.totalMarksObtained, 0)
+              / NULLIF(tq.totalMarks, 0) * 100,
+              1
+            ) < 40
+          THEN 'FAIL'
+          WHEN
+            (tq.totalQuestions - COALESCE(aq.attempted, 0))
+            > (tq.totalQuestions * 0.5)
+          THEN 'PARTIAL_PASS'
+          ELSE 'PASS'
         END AS result,
 
-        COUNT(DISTINCT v.id) AS violations,
+        COALESCE(v.violationCount, 0) AS violations,
 
-        ROUND(AVG(
-          TIMESTAMPDIFF(
-            MINUTE,
-            ea.started_at,
-            ea.ended_at
-          )
-        ), 1) AS avgTimeMinutes,
-
+        -- Risk logic
         CASE
-          WHEN COUNT(DISTINCT v.id) >= 3 THEN 'HIGH'
-          WHEN COUNT(DISTINCT v.id) = 2 THEN 'MEDIUM'
+          WHEN COALESCE(v.violationCount, 0) >= 5 THEN 'HIGH'
+          WHEN COALESCE(v.violationCount, 0) >= 2 THEN 'MEDIUM'
           ELSE 'LOW'
         END AS riskLevel
 
       FROM exam_attempts ea
-      JOIN users u 
-        ON u.id = ea.user_id
-       AND u.role_id = 3   -- ONLY STUDENTS
+      JOIN users u ON u.id = ea.user_id
 
-      LEFT JOIN results r 
-        ON r.exam_id = ea.exam_id
-       AND r.user_id = u.id
+      -- total questions & marks
+      JOIN (
+        SELECT
+          exam_id,
+          COUNT(*) AS totalQuestions,
+          SUM(marks) AS totalMarks
+        FROM questions
+        WHERE exam_id = ?
+        GROUP BY exam_id
+      ) tq ON tq.exam_id = ea.exam_id
 
-      LEFT JOIN violation_logs v 
+      -- attempted & marks
+      LEFT JOIN (
+        SELECT
+          ea.exam_id,
+          ea.user_id,
+          COUNT(DISTINCT a.question_id) AS attempted,
+          SUM(a.marks_obtained) AS totalMarksObtained
+        FROM answers a
+        JOIN exam_attempts ea ON ea.id = a.exam_attempt_id
+        WHERE ea.exam_id = ?
+        GROUP BY ea.exam_id, ea.user_id
+      ) aq
+        ON aq.exam_id = ea.exam_id
+       AND aq.user_id = ea.user_id
+
+      -- violations
+      LEFT JOIN (
+        SELECT exam_id, user_id, COUNT(*) AS violationCount
+        FROM violation_logs
+        WHERE exam_id = ?
+        GROUP BY exam_id, user_id
+      ) v
         ON v.exam_id = ea.exam_id
-       AND v.user_id = u.id
+       AND v.user_id = ea.user_id
 
       WHERE ea.exam_id = ?
-        AND ea.status = 'submitted'
+        AND u.role_id = 3
 
-      GROUP BY u.id, u.name, u.email
-      ORDER BY score DESC
+      ORDER BY
+        FIELD(ea.status, 'submitted', 'in_progress', 'opened'),
+        score DESC
+      `,
+      {
+        replacements: [examId, examId, examId, examId],
+        type: QueryTypes.SELECT
+      }
+    );
+
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+};
+
+
+
+// ---------------- EXAM → CANDIDATE → ANSWERS ----------------
+
+
+exports.getCandidateAnswers = async (req, res) => {
+  try {
+    const { examId, userId } = req.params;
+    console.log("getCandidateAnswers HIT", examId, userId);
+    // =========================
+    // 1️⃣ Get all questions of exam
+    // =========================
+    const questions = await sequelize.query(
+      `
+      SELECT
+        q.id,
+        q.statement AS question,
+        q.type,
+        q.difficulty
+      FROM questions q
+      WHERE q.exam_id = ?
+      ORDER BY q.id
       `,
       {
         replacements: [examId],
@@ -415,64 +423,121 @@ exports.getExamCandidates = async (req, res, next) => {
       }
     );
 
-    res.json(rows);
-  } catch (err) {
-    next(err);
-  }
-};
-
-
-// ---------------- EXAM → CANDIDATE → ANSWERS ----------------
-
-exports.getCandidateAnswers = async (req, res, next) => {
-  try {
-    const { examId, userId } = req.params;
-
-    const rows = await sequelize.query(
+    // =========================
+    // 2️⃣ Get exam attempt (any status)
+    // =========================
+    const [attempt] = await sequelize.query(
       `
-      SELECT
-        q.id AS questionId,
-        q.statement AS question,
-        q.type,
-        q.choices,
-        q.correct_answer AS correctAnswer,
-
-        a.answer AS selectedAnswer,
-        a.marks_obtained AS marksObtained,
-
-        CASE
-          WHEN a.marks_obtained > 0 THEN 'CORRECT'
-          WHEN a.marks_obtained = 0 THEN 'WRONG'
-          ELSE 'NOT ATTEMPTED'
-        END AS result
-
-      FROM questions q
-      LEFT JOIN answers a
-        ON a.question_id = q.id
-       AND a.exam_attempt_id = (
-         SELECT ea.id
-         FROM exam_attempts ea
-         WHERE ea.exam_id = ?
-           AND ea.user_id = ?
-           AND ea.status = 'submitted'
-         ORDER BY ea.created_at DESC
-         LIMIT 1
-       )
-
-      WHERE q.exam_id = ?
-      ORDER BY q.id
+      SELECT id, status, started_at, ended_at
+      FROM exam_attempts
+      WHERE exam_id = ?
+        AND user_id = ?
+      LIMIT 1
       `,
       {
-        replacements: [examId, userId, examId],
+        replacements: [examId, userId],
         type: QueryTypes.SELECT,
       }
     );
 
-    res.json(rows);
+    // =========================
+    // 3️⃣ Get answers from question_attempts
+    // =========================
+    const answers = attempt
+      ? await sequelize.query(
+          `
+          
+          SELECT
+  a.question_id,
+  JSON_UNQUOTE(JSON_EXTRACT(a.answer, '$.selected')) AS selected_answer,
+  (a.marks_obtained > 0) AS is_correct,
+  a.marks_obtained
+FROM answers a
+JOIN exam_attempts ea ON ea.id = a.exam_attempt_id
+WHERE ea.exam_id = ?
+  AND ea.user_id = ?
+
+
+          `,
+          {
+            replacements: [examId, userId],
+            type: QueryTypes.SELECT,
+          }
+        )
+      : [];
+
+    // Map answers by question_id for fast lookup
+    const answersMap = new Map(
+      answers.map(a => [a.question_id, a])
+    );
+
+    // =========================
+    // 4️⃣ Determine attempt state
+    // =========================
+    const attemptState = getAttemptState(
+      attempt,
+      answers.length
+    );
+
+    // =========================
+    // 5️⃣ Build response per question
+    // =========================
+    const response = questions.map(q => {
+      const ans = answersMap.get(q.id);
+
+      return {
+        questionId: q.id,
+        question: q.question,
+        type: q.type,
+        difficulty: q.difficulty,
+
+        attempted: Boolean(ans),
+
+        selectedAnswer: ans ? ans.selected_answer : null,
+
+        marksObtained: ans ? ans.marks_obtained : 0,
+
+        result: ans
+          ? ans.is_correct
+            ? "CORRECT"
+            : "WRONG"
+          : "SKIPPED",
+      };
+    });
+
+    // =========================
+    // 6️⃣ Final API response
+    // =========================
+    res.json({
+      attempt_state: attemptState,
+
+      summary: {
+        totalQuestions: questions.length,
+        attempted: answers.length,
+        skipped:
+          attemptState === "OPENED"
+            ? questions.length
+            : questions.length - answers.length,
+      },
+
+      message:
+        attemptState === "OPENED"
+          ? "Candidate opened the exam but did not attempt any question"
+          : null,
+
+      questions: response,
+    });
+
   } catch (err) {
-    next(err);
+    console.error("getCandidateAnswers error:", err);
+    res.status(500).json({
+      error: "Failed to load candidate answers",
+    });
   }
 };
+
+
+
 // ---------------- TOTAL CANDIDATES ----------------
 exports.getCandidatesReport = async (req, res, next) => {
   try {
@@ -526,11 +591,11 @@ exports.getCandidateExams = async (req, res, next) => {
         ROUND(AVG(r.percentage), 1) AS score,
 
         CASE
-          WHEN AVG(r.percentage) >= 40 THEN 'PASS'
+          WHEN COUNT(qa.id) > 0 AND AVG(r.percentage) >= 40 THEN 'PASS'
           ELSE 'FAIL'
         END AS result,
 
-        COUNT(v.id) AS violations
+        COUNT(DISTINCT v.id) AS violations
 
       FROM exam_attempts ea
       JOIN exams e ON e.id = ea.exam_id
@@ -538,6 +603,10 @@ exports.getCandidateExams = async (req, res, next) => {
       LEFT JOIN results r
         ON r.exam_id = e.id
        AND r.user_id = ea.user_id
+
+      LEFT JOIN question_attempts qa
+        ON qa.exam_id = e.id
+       AND qa.user_id = ea.user_id
 
       LEFT JOIN violation_logs v
         ON v.exam_id = e.id
@@ -559,6 +628,7 @@ exports.getCandidateExams = async (req, res, next) => {
     next(err);
   }
 };
+
 
 exports.getExamInsights = async (req, res, next) => {
   try {
@@ -590,6 +660,89 @@ exports.getExamInsights = async (req, res, next) => {
 };
 
 
+exports.getHighlights = async (req, res, next) => {
+  try {
+    const { from, to } = getRange(req);
 
-console.log("EXPORT EXAM REPORT EXISTS:", typeof exports.exportExamReport);
+    // Highest pass-rate exam
+    const exams = await sequelize.query(
+      `
+      SELECT
+        e.exam_name AS name,
+        ROUND(
+          COUNT(DISTINCT CASE WHEN r.percentage >= 40 THEN ea.user_id END)
+          / COUNT(DISTINCT ea.user_id) * 100,
+          1
+        ) AS passRate
+      FROM exams e
+      JOIN exam_attempts ea
+  ON ea.exam_id = e.id
+ AND ea.status = 'submitted'
+
+      LEFT JOIN results r
+        ON r.exam_id = ea.exam_id
+       AND r.user_id = ea.user_id
+      WHERE e.start_time BETWEEN ? AND ?
+      GROUP BY e.id
+      ORDER BY passRate DESC
+      LIMIT 1
+      `,
+      { replacements: [from, to], type: QueryTypes.SELECT }
+    );
+
+    res.json({
+      highestPassRateExam: exams.length
+        ? { name: exams[0].name, passRate: exams[0].passRate }
+        : null
+    });
+
+  } catch (err) {
+    next(err);
+  }
+};
+
+
+exports.getOverview = async (req, res, next) => {
+  try {
+    const summary = await new Promise((resolve, reject) =>
+      exports.getSummary(req, { json: resolve }, reject)
+    );
+
+    const violations = await new Promise((resolve, reject) =>
+      exports.getViolationBreakdown(req, { json: resolve }, reject)
+    );
+
+    const trends = await new Promise((resolve, reject) =>
+      exports.getPerformanceTrends(req, { json: resolve }, reject)
+    );
+
+    const highlights = await new Promise((resolve, reject) =>
+      exports.getHighlights(req, { json: resolve }, reject)
+    );
+
+    res.json({
+      cards: {
+        totalExams: summary.totalExams,
+        totalCandidates: summary.totalCandidates,
+        avgPassRate: summary.avgPassRate,
+        violations: summary.violations,
+        changes: {
+          exams: summary.examsChange,
+          candidates: summary.candidatesChange
+        }
+      },
+      charts: {
+        performanceTrend: trends,
+        violationBreakdown: violations
+      },
+      highlights
+    });
+
+  } catch (err) {
+    next(err);
+  }
+};
+
+
+// console.log("EXPORT EXAM REPORT EXISTS:", typeof exports.exportExamReport);
 

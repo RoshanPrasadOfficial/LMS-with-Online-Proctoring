@@ -1,27 +1,44 @@
 const express = require("express");
 const router = express.Router();
 const reportController = require("../controllers/reportController");
+const examSubmissionController = require(
+  "../controllers/examSubmission.controller"
+);
 
-// Summary cards
+
+// ================= SUMMARY =================
 router.get("/summary", reportController.getSummary);
+router.get("/overview", reportController.getOverview);
 
-// Exam table
+// ================= EXAMS =================
 router.get("/exams", reportController.getExamReports);
 
 router.get(
   "/exams/:examId/candidates",
-  (req, res, next) => {
-    console.log("HIT candidates route", req.params.examId);
-    next();
-  },
   reportController.getExamCandidates
 );
 
+router.get(
+  "/exams/:examId/insights",
+  reportController.getExamInsights
+);
+
+
+
+// ================= EXAM SUBMISSION =================
+router.post(
+  "/exams/:examId/submit",
+  examSubmissionController.submitExam
+);
+
+
+// ================= CANDIDATE ANSWERS (IMPORTANT) =================
 router.get(
   "/exams/:examId/candidates/:userId/answers",
   reportController.getCandidateAnswers
 );
 
+// ================= CANDIDATES =================
 router.get("/candidates", reportController.getCandidatesReport);
 
 router.get(
@@ -29,31 +46,18 @@ router.get(
   reportController.getCandidateExams
 );
 
-router.get(
-  "/exams/:examId/candidates/:candidateId/answers",
-  reportController.getCandidateAnswers
-);
-router.get(
-  "/exams/:examId/insights",
-  reportController.getExamInsights
-);
 
 
-// Violation breakdown
+
+// ================= VIOLATIONS =================
 router.get("/violations/breakdown", reportController.getViolationBreakdown);
 
-// Export all reports
+// ================= EXPORTS =================
 router.get("/export", reportController.exportReport);
-
-// Export single exam
 router.get("/export/exam/:id", reportController.exportExamReport);
 
-// Export Performance Trend
+// ================= TRENDS & HIGHLIGHTS =================
 router.get("/trends", reportController.getPerformanceTrends);
-
-router.get("/highlights", reportController.getHighlights)
-
-
-
+router.get("/highlights", reportController.getHighlights);
 
 module.exports = router;
